@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-    <title>蒼穹仙軌_雲嵐篇</title>
+    <title>蒼穹仙軌 - 專家級長者高對比無障礙版</title>
     <style>
         * {
             box-sizing: border-box;
@@ -309,6 +309,10 @@
             border: 5px solid #facc15; display: flex; align-items: center; justify-content: center; font-size: 64px;
             overflow: hidden;
         }
+        .hero-card-avatar .sprite {
+            transform: scale(2.2);
+            transform-origin: center center;
+        }
 
         /* 底部導覽列 */
         .bottom-nav {
@@ -610,6 +614,9 @@
     <!-- VIEW 2: 門者 -->
     <div id="page-heroes" class="view-page">
         <div class="page-header">👤 門者陣容 (點擊看大圖)</div>
+        <div style="padding:14px 16px 0;">
+            <button class="btn-action" style="width:100%; background:#7c3aed; border-color:#c4b5fd; color:#ffffff;" onclick="openFormationSelect()">⚔️ 設定出戰陣容 (<span id="formation-count-label">0/5</span>)</button>
+        </div>
         <div class="grid-panel" id="hero-grid"></div>
     </div>
 
@@ -1012,6 +1019,7 @@ let state = {
     questClaimed: false,
     guildClaimed: false,
     currentChapter: 1,
+    battleFormation: [1, 2, 3, 4, 5],
     heroes: [
         { id: 1, name: '蕭炎', level: 45, power: 28000, spriteClass: 'sprite-xiaolong', avatar: '🔥', quality: 'SSR', skill: '佛怒火蓮', elem: 'fire', elemText: '火', shards: 0 },
         { id: 2, name: '藥老', level: 50, power: 22000, spriteClass: 'sprite-yaolao', avatar: '👨‍🦳', quality: 'SSR', skill: '骨靈冷火', elem: 'thunder', elemText: '雷', shards: 0 },
@@ -1182,7 +1190,22 @@ function showPopDamage(targetEl, damage, isSkill) {
     setTimeout(() => pop.remove(), 800);
 }
 
+function getFormationHeroes() {
+    if (!state.battleFormation || state.battleFormation.length === 0) {
+        return state.heroes.slice(0, 5);
+    }
+    return state.battleFormation
+        .map(id => state.heroes.find(h => h.id === id))
+        .filter(Boolean);
+}
+
 function startBattle(titleText, enemyTeamData, onWinCallback) {
+    const formationHeroes = getFormationHeroes();
+    if (formationHeroes.length === 0) {
+        showModal('提示', '請先前往「門者」頁面，點擊「設定出戰陣容」並至少選擇 1 位門者！');
+        return;
+    }
+
     closeModal();
     const overlay = document.getElementById('battle-overlay');
     const log = document.getElementById('battle-log-content');
@@ -1196,7 +1219,7 @@ function startBattle(titleText, enemyTeamData, onWinCallback) {
     btnFinish.style.display = 'none';
 
     playerTeamEl.innerHTML = '';
-    let playerUnits = state.heroes.slice(0, 5).map((h, idx) => ({
+    let playerUnits = formationHeroes.map((h, idx) => ({
         ...h,
         currentHp: 100,
         idIndex: idx,
@@ -1558,13 +1581,22 @@ function claimQuest() {
 function renderHeroes() {
     const grid = document.getElementById('hero-grid');
     grid.innerHTML = '';
+    if (!state.battleFormation) state.battleFormation = [];
+    const countLabel = document.getElementById('formation-count-label');
+    if (countLabel) countLabel.innerText = `${state.battleFormation.length}/5`;
+
     state.heroes.forEach(h => {
+        const inFormation = state.battleFormation.includes(h.id);
         const card = document.createElement('div');
         card.className = 'card-item active-item';
+        if (inFormation) card.style.borderColor = '#4ade80';
         card.onclick = () => openHeroDetailCard(h.id);
         card.innerHTML = `
             <div style="display:flex; align-items:center; gap:16px;">
-                <div style="font-size:46px; display:flex; align-items:center; justify-content:center;">${renderIcon(h)}</div>
+                <div style="font-size:46px; display:flex; align-items:center; justify-content:center; position:relative;">
+                    ${renderIcon(h)}
+                    ${inFormation ? '<div style="position:absolute; bottom:-4px; right:-4px; background:#16a34a; color:#fff; font-size:11px; font-weight:bold; padding:1px 6px; border-radius:8px; border:2px solid #052e16;">上陣</div>' : ''}
+                </div>
                 <div>
                     <div style="font-size:20px; font-weight:bold; color:#facc15;">${h.name}</div>
                     <div style="font-size:16px; color:#ffffff;">Lv.${h.level} | 戰力: ${h.power}</div>
@@ -1575,6 +1607,64 @@ function renderHeroes() {
         `;
         grid.appendChild(card);
     });
+}
+
+/* ========= 出戰陣容選擇 ========= */
+function openFormationSelect() {
+    if (!state.battleFormation) state.battleFormation = [];
+    renderFormationModal();
+}
+
+function renderFormationModal(warnMsg) {
+    const count = state.battleFormation.length;
+    let html = warnMsg
+        ? `<div style="color:#f87171; font-size:14px; margin-bottom:10px; background:#27272a; padding:8px 12px; border-radius:8px;">⚠️ ${warnMsg}</div>`
+        : '';
+    html += `<button class="btn-action" style="width:100%; background:#0891b2; border-color:#67e8f9; color:#ffffff; margin-bottom:12px;" onclick="autoRecommendFormation()">🤖 自動推薦最強陣容</button>`;
+    html += `<div style="font-size:15px; color:#d4d4d8; margin-bottom:12px;">點選門者加入或移除出戰陣容（最多 5 位），已選 <b style="color:#facc15;">${count}/5</b> 位</div>`;
+    html += `<div style="display:flex; flex-direction:column; gap:10px; max-height:380px; overflow-y:auto;">`;
+
+    state.heroes.forEach(h => {
+        const idx = state.battleFormation.indexOf(h.id);
+        const selected = idx >= 0;
+        html += `
+            <div onclick="toggleFormationHero(${h.id})" style="cursor:pointer; background:${selected ? '#14301f' : '#27272a'}; border:2px solid ${selected ? '#4ade80' : '#52525b'}; border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:12px;">
+                <div style="font-size:34px; display:flex; align-items:center; justify-content:center; width:44px;">${renderIcon(h)}</div>
+                <div style="flex:1; text-align:left;">
+                    <div style="font-weight:bold; color:${selected ? '#4ade80' : '#ffffff'}; font-size:17px;">${h.name} ${selected ? `<span style="color:#facc15; font-size:13px;">(第 ${idx + 1} 位)</span>` : ''}</div>
+                    <div style="font-size:13px; color:#a1a1aa;">Lv.${h.level} | 戰力: ${h.power}</div>
+                </div>
+                <div style="font-size:24px;">${selected ? '✅' : '⬜'}</div>
+            </div>
+        `;
+    });
+
+    html += `</div>`;
+    html += `<button class="btn-action" style="width:100%; margin-top:16px;" onclick="closeModal(); renderHeroes();">✔️ 確認完成</button>`;
+    showModal('⚔️ 設定出戰陣容', html);
+}
+
+/* 自動推薦：依戰力由高至低挑選前 5 位門者組成陣容 */
+function autoRecommendFormation() {
+    const sorted = [...state.heroes].sort((a, b) => b.power - a.power);
+    state.battleFormation = sorted.slice(0, 5).map(h => h.id);
+    renderFormationModal();
+}
+
+function toggleFormationHero(id) {
+    if (!state.battleFormation) state.battleFormation = [];
+    const idx = state.battleFormation.indexOf(id);
+    if (idx >= 0) {
+        state.battleFormation.splice(idx, 1);
+        renderFormationModal();
+    } else {
+        if (state.battleFormation.length >= 5) {
+            renderFormationModal('最多只能選擇 5 位門者上陣！請先移除其他門者。');
+            return;
+        }
+        state.battleFormation.push(id);
+        renderFormationModal();
+    }
 }
 
 function openHeroDetailCard(id) {
