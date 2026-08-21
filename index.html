@@ -2013,5 +2013,155 @@ updateUI();
 })();
 
 </script>
+
+<style id="v4-enhancement-style">
+/* ===== V4 手遊化強化層 ===== */
+:root{
+  --gold:#facc15; --panel:#111318; --panel2:#1a1d24; --line:#3f4652;
+  --good:#4ade80; --danger:#fb7185; --cyan:#38bdf8;
+}
+button,.building-tag,.nav-item,.bag-slot,.chapter-node,.card-item{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.card-item,.bag-slot,.building-tag,.chapter-node,.btn-action,.btn-close,.shop-tab-btn{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.card-item:active,.bag-slot:active,.building-tag:active,.chapter-node:active,.btn-action:active,.btn-close:active{transform:scale(.98)}
+.card-item:hover,.bag-slot:hover{box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.v4-toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#111827;border:2px solid var(--gold);color:#fff;padding:10px 18px;border-radius:14px;z-index:9999;opacity:0;pointer-events:none;transition:.25s;font-weight:900;box-shadow:0 8px 28px #000}
+.v4-toast.show{opacity:1;transform:translate(-50%,0)}
+.v4-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:900;border:1px solid #fff5}
+.v4-stars{letter-spacing:1px;color:var(--gold);font-size:14px}
+.v4-powerbar{height:8px;background:#272a31;border-radius:8px;overflow:hidden;border:1px solid #525866;margin-top:6px}
+.v4-powerbar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#facc15);width:0;transition:width .4s}
+.hero-card-detail.v4-hero-detail{width:100%;padding:10px;background:transparent;border:0;position:relative;perspective:900px}
+.v4-hero-card{width:min(330px,90vw);margin:auto;min-height:430px;border-radius:24px;padding:18px;background:linear-gradient(145deg,#262a34,#0d0f14);border:4px solid var(--gold);box-shadow:0 24px 60px #000;transform:rotateY(0deg);transition:transform .5s ease;transform-style:preserve-3d;position:relative;overflow:hidden}
+.v4-hero-card:hover{transform:rotateY(-5deg) rotateX(3deg)}
+.v4-hero-card::before{content:"";position:absolute;inset:-40%;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.18) 48%,transparent 60%);transform:rotate(12deg);animation:v4shine 3.5s infinite;pointer-events:none}
+@keyframes v4shine{0%{left:-70%}55%,100%{left:100%}}
+.v4-card-art{height:190px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#4338ca55,transparent 55%),#090b10;border:2px solid #ffffff33;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.v4-card-art .sprite{transform:scale(2.2)}
+.v4-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.v4-stat{background:#090b10;border:1px solid #ffffff1c;border-radius:10px;padding:8px;text-align:left;font-size:13px}
+.v4-stat b{display:block;color:var(--gold);font-size:15px}
+.v4-battle-skill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:34px;font-weight:900;color:#fde68a;text-shadow:0 0 16px #ef4444,3px 3px #000;animation:v4Skill .7s ease-out forwards;z-index:300}
+@keyframes v4Skill{0%{opacity:0;transform:scale(.4) rotate(-8deg)}25%{opacity:1;transform:scale(1.2) rotate(3deg)}100%{opacity:0;transform:scale(1.8) translateY(-25px)}}
+.v4-dead{filter:grayscale(1);opacity:.35;transform:scale(.9)}
+.v4-result{font-size:19px;line-height:1.7;text-align:left;background:#090b10;border:2px solid #3f4652;border-radius:14px;padding:14px}
+.v4-home-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.v4-home-stat{background:#090b10;border:1px solid #3f4652;border-radius:10px;padding:8px;text-align:center;font-size:12px}
+.v4-home-stat b{display:block;color:var(--gold);font-size:16px}
+@media(max-width:390px){.v4-hero-card{min-height:390px}.v4-card-art{height:160px}.page-header{font-size:20px}.building-tag{font-size:18px;padding:8px 12px}.bottom-nav{min-height:70px}.nav-icon{font-size:22px}}
+</style>
+<script id="v4-enhancement-script">
+(function(){
+  'use strict';
+  const SAVE_KEY='dopo_cloud_v4_save';
+  const SAVE_VERSION=4;
+  const DEFAULTS={lastSeenAt:Date.now(),dailyKey:'',dailyLoginClaimed:false,gachaCount:0,stats:{battles:0,wins:0,losses:0,damage:0},settings:{autoSave:true,offlineReward:true}};
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const toast=(msg)=>{let t=document.getElementById('v4-toast');if(!t){t=document.createElement('div');t.id='v4-toast';t.className='v4-toast';document.body.appendChild(t)}t.innerText=msg;t.classList.add('show');clearTimeout(window.__v4Toast);window.__v4Toast=setTimeout(()=>t.classList.remove('show'),1800)};
+  const today=()=>new Date().toISOString().slice(0,10);
+  function mergeState(base, saved){
+    const out=Object.assign({},base,saved||{});
+    out.heroes=Array.isArray(saved?.heroes)?saved.heroes:base.heroes;
+    out.bag=Array.isArray(saved?.bag)?saved.bag:base.bag;
+    out.mails=Array.isArray(saved?.mails)?saved.mails:base.mails;
+    out.battleFormation=Array.isArray(saved?.battleFormation)?saved.battleFormation:base.battleFormation;
+    out.stats=Object.assign({},DEFAULTS.stats,saved?.stats||{});
+    out.settings=Object.assign({},DEFAULTS.settings,saved?.settings||{});
+    return out;
+  }
+  function normalizeState(){
+    state=mergeState(state,state);
+    state.heroes.forEach(h=>{h.level=Number(h.level)||1;h.power=Number(h.power)||1000;h.shards=Number(h.shards)||0;h.stars=Number(h.stars)||1});
+    state.battleFormation=state.battleFormation.filter(id=>state.heroes.some(h=>h.id===id)).slice(0,5);
+    if(!state.battleFormation.length)state.battleFormation=state.heroes.slice(0,5).map(h=>h.id);
+  }
+  function saveLocal(silent=true){
+    try{const payload={version:SAVE_VERSION,savedAt:Date.now(),...clone(state),lastSeenAt:Date.now()};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));if(!silent)toast('💾 進度已儲存');}catch(e){console.warn('save failed',e)}
+  }
+  function loadLocal(){
+    try{
+      const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+      const saved=JSON.parse(raw);if(!saved||typeof saved!=='object'||!Array.isArray(saved.heroes)||!Array.isArray(saved.bag))return;
+      const oldSeen=Number(saved.lastSeenAt)||Date.now();
+      state=mergeState(state,saved);normalizeState();
+      const minutes=Math.min(480,Math.max(0,(Date.now()-oldSeen)/60000));
+      if(minutes>=2 && state.settings.offlineReward){
+        const gold=Math.floor(minutes*180);const power=Math.floor(minutes*18);
+        state.gold+=gold;gainPower(power);
+        setTimeout(()=>showModal('🌙 離線修行收益',`你離開遊戲 <b>${Math.floor(minutes)} 分鐘</b>。<div class="v4-result">💰 金幣 +${gold.toLocaleString()}<br>⚡ 鬥氣 +${power.toLocaleString()}</div>`),350);
+      }
+    }catch(e){console.warn('load failed',e)}
+  }
+  function dailyReset(){
+    const d=today();
+    if(state.dailyKey!==d){state.dailyKey=d;state.dailyLoginClaimed=false;state.questClaimed=false;state.guildClaimed=false;state.arenaChallenges=0;saveLocal();}
+  }
+  function installHomeSummary(){
+    const q=document.querySelector('.city-overlay-bottom');if(!q||document.getElementById('v4-home-summary'))return;
+    const el=document.createElement('div');el.id='v4-home-summary';el.className='v4-home-summary';el.innerHTML=`<div class="v4-home-stat"><b id="v4-h-battle">0</b>今日對戰</div><div class="v4-home-stat"><b id="v4-h-win">0</b>勝利</div><div class="v4-home-stat"><b id="v4-h-save">●</b>自動存檔</div>`;q.appendChild(el);
+  }
+  function updateSummary(){
+    const s=state.stats||DEFAULTS.stats;const a=document.getElementById('v4-h-battle');const b=document.getElementById('v4-h-win');if(a)a.innerText=state.arenaChallenges||0;if(b)b.innerText=s.wins||0;
+  }
+  // 修正原本「x2」只改文字、沒有真正改變計時速度的問題
+  window.startBattle=function(titleText,enemyTeamData,onWinCallback){
+    const formationHeroes=getFormationHeroes();
+    if(!formationHeroes.length){showModal('提示','請先設定至少 1 位門者上陣！');return;}
+    closeModal();
+    const overlay=document.getElementById('battle-overlay'),log=document.getElementById('battle-log-content'),pEl=document.getElementById('player-team'),eEl=document.getElementById('enemy-team'),finish=document.getElementById('btn-finish-battle'),stage=document.getElementById('arena-stage');
+    document.getElementById('battle-round-tag').innerText=titleText;document.getElementById('battle-current-round').innerText='1';log.innerHTML='<div>[戰鬥] 雙方隊伍進場，依戰力與屬性開始自動戰鬥！</div>';finish.style.display='none';pEl.innerHTML='';eEl.innerHTML='';
+    const enemyScale=/塔/.test(titleText)?(1+state.towerFloor*.06):/第 \d+ 章/.test(titleText)?(1+state.currentChapter*.045):1;
+    const playerUnits=formationHeroes.map((h,idx)=>({...h,currentHp:100,maxHp:100,idIndex:idx,side:'p',power:Number(h.power)||1000}));
+    const enemyUnits=enemyTeamData.map((e,idx)=>({...e,currentHp:100,maxHp:100,idIndex:idx,side:'e',power:Math.round((Number(e.power)||Math.max(9000,Math.round((state.power||10000)/5)))*enemyScale)}));
+    playerUnits.forEach((h,idx)=>{pEl.innerHTML+=`<div class="hero-unit" id="p-unit-${idx}"><div class="unit-elem elem-${h.elem}">${h.elemText}</div><div class="unit-avatar" id="p-avatar-${idx}">${renderIcon(h)}</div><div class="unit-bars"><div style="font-size:11px;color:#a1a1aa">${h.name} · ${h.power.toLocaleString()}</div><div class="unit-hp-bg"><div class="unit-hp-fill" id="p-hp-${idx}" style="width:100%"></div></div></div></div>`});
+    enemyUnits.forEach((e,idx)=>{eEl.innerHTML+=`<div class="hero-unit enemy-side" id="e-unit-${idx}"><div class="unit-bars"><div style="font-size:11px;color:#a1a1aa;text-align:right">${e.name} · ${e.power.toLocaleString()}</div><div class="unit-hp-bg"><div class="unit-hp-fill" id="e-hp-${idx}" style="width:100%"></div></div></div><div class="unit-avatar" id="e-avatar-${idx}">${renderIcon(e)}</div><div class="unit-elem elem-${e.elem}">${e.elemText}</div></div>`});
+    overlay.style.display='flex';pendingRewardCallback=onWinCallback;window.__v4Battle={playerUnits,enemyUnits,titleText,onWinCallback,round:1,ended:false,stage,log,finish};state.stats=state.stats||clone(DEFAULTS.stats);state.stats.battles++;saveLocal();
+    const loop=()=>{
+      const b=window.__v4Battle;if(!b||b.ended)return;
+      const aliveP=b.playerUnits.filter(x=>x.currentHp>0),aliveE=b.enemyUnits.filter(x=>x.currentHp>0);
+      if(!aliveE.length){endBattle(true);return} if(!aliveP.length){endBattle(false);return}
+      document.getElementById('battle-current-round').innerText=b.round;
+      const pPower=aliveP.reduce((n,x)=>n+x.power,0),ePower=aliveE.reduce((n,x)=>n+x.power,0);
+      const playerTurn=Math.random() < Math.min(.78,Math.max(.35,.5+(pPower-ePower)/(pPower+ePower)*.35));
+      const attackers=playerTurn?aliveP:aliveE,targets=playerTurn?aliveE:aliveP;
+      const attacker=attackers[Math.floor(Math.random()*attackers.length)],target=targets[Math.floor(Math.random()*targets.length)];
+      const advantage=(a,b)=>({fire:'wind',wind:'thunder',thunder:'water',water:'fire'}[a]===b?1.25:({fire:'water',wind:'fire',thunder:'wind',water:'thunder'}[a]===b?.82:1));
+      const isSkill=Math.random()<.28;const crit=Math.random()<.10;const base=Math.max(6,Math.round((attacker.power/Math.max(1,target.power))*18));let damage=Math.round(base*(isSkill?1.8:1)*(crit?1.65:1)*advantage(attacker.elem,target.elem)*(0.82+Math.random()*.36));damage=Math.max(4,Math.min(42,damage));target.currentHp=Math.max(0,target.currentHp-damage);
+      const atk=document.getElementById(`${attacker.side}-unit-${attacker.idIndex}`),tar=document.getElementById(`${target.side}-unit-${target.idIndex}`),hp=document.getElementById(`${target.side}-hp-${target.idIndex}`);if(hp)hp.style.width=target.currentHp+'%';
+      if(atk){atk.classList.add('unit-attack');setTimeout(()=>atk.classList.remove('unit-attack'),300)}if(tar){tar.classList.add('unit-hit');setTimeout(()=>tar.classList.remove('unit-hit'),300);showPopDamage(tar,damage,isSkill||crit);if(target.currentHp===0)tar.classList.add('v4-dead')}
+      if(isSkill){const fx=document.createElement('div');fx.className='v4-battle-skill';fx.innerText=`${crit?'💥暴擊！':'✨'+attacker.skill}`;stage.appendChild(fx);setTimeout(()=>fx.remove(),750);stage.classList.add('screen-shake');setTimeout(()=>stage.classList.remove('screen-shake'),350)}
+      log.innerHTML+=`<div>${playerTurn?'🟦':'🟥'}【${attacker.name}】${isSkill?'發動絕招':''}${crit?' 暴擊':''} → 【${target.name}】 -${damage} (${Math.max(0,target.currentHp)}%)</div>`;if(target.currentHp===0)log.innerHTML+=`<div style="color:#f87171">☠️ 【${target.name}】倒下！</div>`;log.scrollTop=log.scrollHeight;b.round++;battleTimer=setTimeout(loop,1000/Math.max(1,battleSpeed));
+    };
+    battleTimer=setTimeout(loop,450);
+  };
+  function endBattle(win){const b=window.__v4Battle;if(!b||b.ended)return;b.ended=true;if(battleTimer)clearTimeout(battleTimer);state.stats=state.stats||clone(DEFAULTS.stats);if(win)state.stats.wins++;else state.stats.losses++;b.log.innerHTML+=`<div style="color:${win?'#4ade80':'#f87171'};font-weight:900;font-size:19px">${win?'🏆 勝利！':'💀 敗北！'}</div>`;b.finish.style.display='block';b.finish.innerText=win?'領取勝果':'返回';if(!win){pendingRewardCallback=null;toast('戰鬥失敗：本次沒有取得通關獎勵');}saveLocal();}
+  window.toggleSpeed=function(){const btn=document.getElementById('btn-speed');battleSpeed=battleSpeed===1?2:1;btn.innerText='x'+battleSpeed;toast('戰鬥速度 x'+battleSpeed)};
+  window.skipBattle=function(){const b=window.__v4Battle;if(!b||b.ended)return;const pp=b.playerUnits.reduce((n,x)=>n+x.power,0),ep=b.enemyUnits.reduce((n,x)=>n+x.power,0);const win=pp>=ep*.78 || Math.random()<.58;if(battleTimer)clearTimeout(battleTimer);b.playerUnits.forEach(x=>x.currentHp=win?35:0);b.enemyUnits.forEach(x=>x.currentHp=win?0:30);endBattle(win);if(win){b.log.innerHTML+=`<div style="color:#facc15">⚡ 快速戰鬥：依隊伍戰力完成判定。</div>`;}}
+  // 3D 門者卡片 + 星級/品質
+  window.openHeroDetailCard=function(id){const h=state.heroes.find(x=>x.id===id);if(!h)return;const stars=Math.min(5,Number(h.stars)||1),next=Math.min(100,Math.round((h.shards%100)));const qualityColor={SSR:'#facc15',SR:'#c084fc',R:'#38bdf8'}[h.quality]||'#fff';showModal('門者詳細資料',`<div class="hero-card-detail v4-hero-detail"><div class="v4-hero-card" style="border-color:${qualityColor}"><div class="v4-card-art">${renderIcon(h)}</div><div style="margin-top:10px;font-size:26px;font-weight:900;color:${qualityColor}">${h.name}</div><div class="v4-badge" style="border-color:${qualityColor};color:${qualityColor}">${h.quality||'SR'} · ${h.elemText||'火'}</div><div class="v4-stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</div><div class="v4-powerbar"><i style="width:${Math.min(100,(h.power/50000)*100)}%"></i></div><div style="font-size:18px;font-weight:900;margin-top:7px">⚔️ 戰力 ${h.power.toLocaleString()}</div><div class="v4-stat-grid"><div class="v4-stat"><b>Lv.${h.level}</b>等級</div><div class="v4-stat"><b>${h.shards||0}</b>專屬碎片</div><div class="v4-stat"><b>${h.skill||'絕技'}</b>核心技能</div><div class="v4-stat"><b>${next}%</b>碎片進度</div></div><div style="margin-top:12px;text-align:left;font-size:15px;color:#d4d4d8">屬性克制：火→風→雷→水→火。戰鬥時會依屬性修正傷害。</div></div></div>`)};
+  // 成長成本隨等級增加，避免高等級仍固定 1 萬金
+  window.upgradeHero=function(id){const h=state.heroes.find(x=>x.id===id);if(!h)return;const cost=Math.round(10000*Math.pow(1.08,Math.max(0,h.level-1)));if(state.gold<cost){showModal('提示',`升級需要 ${(cost/10000).toFixed(1)} 萬金幣。`);return}state.gold-=cost;h.level++;const gain=Math.round(350+Number(h.level)*35);h.power+=gain;gainPower(gain);saveLocal();renderHeroes();toast(`⬆️ ${h.name} 升至 Lv.${h.level}`)};
+  // 招募：加入保底計數與稀有度權重
+  window.doGacha=function(){if(state.gem<200){showModal('提示','靈晶不足！');return}state.gem-=200;state.gachaCount=(state.gachaCount||0)+1;let pool=[...heroPool];let ssrPool=pool.filter(x=>x.quality==='SSR'),srPool=pool.filter(x=>x.quality==='SR');let roll=Math.random();let randomHero=state.gachaCount%10===0?ssrPool[Math.floor(Math.random()*ssrPool.length)]:roll<.35?ssrPool[Math.floor(Math.random()*ssrPool.length)]:srPool[Math.floor(Math.random()*srPool.length)];let existing=state.heroes.find(h=>h.name===randomHero.name);if(existing){const shards=randomHero.quality==='SSR'?50:20;existing.shards=(existing.shards||0)+shards;existing.stars=Math.min(5,(existing.stars||1)+((existing.shards||0)>=100?1:0));gainPower(1200);showModal('♻️ 重複門者',`【${existing.name}】轉化為專屬碎片 ×${shards}<br>⚡ 全隊鬥氣 +1,200<br>🎯 ${10-(state.gachaCount%10)} 次內保證下一次 SSR`)}else{const newHero={id:Date.now(),...randomHero,level:1,shards:0,stars:1};state.heroes.push(newHero);gainPower(newHero.power);showModal('🎉 新門者降臨',`獲得【${newHero.name}】<br>品質：${newHero.quality}<br>戰力：+${newHero.power.toLocaleString()}<br>🎯 ${10-(state.gachaCount%10)} 次內保證下一次 SSR`) }saveLocal();renderHeroes()};
+  // 商店購買後立即保存
+  const oldBuy=window.buyItem;window.buyItem=function(id){oldBuy(id);saveLocal()};
+  const oldCraft=window.craftRecipe;window.craftRecipe=function(id){oldCraft(id);saveLocal()};
+  const oldUse=window.useBagItem;window.useBagItem=function(id){oldUse(id);saveLocal()};
+  const oldPractice=window.doPractice;window.doPractice=function(){oldPractice();saveLocal()};
+  const oldGuild=window.claimGuildReward;window.claimGuildReward=function(){oldGuild();saveLocal()};
+  const oldQuest=window.claimQuest;window.claimQuest=function(){oldQuest();saveLocal()};
+  // 匯入：保留既有流程，同步更新 V4 欄位
+  const oldImport=window.handleImportFile;window.handleImportFile=function(ev){oldImport(ev);setTimeout(()=>{normalizeState();dailyReset();saveLocal();refreshAllViews()},300)};
+  // 設定視窗增加本地自動存檔/清除快取/離線修行
+  const oldSettings=window.openSettings;window.openSettings=function(){const html=`<div style="display:flex;flex-direction:column;gap:12px;text-align:left"><div class="v4-result">💾 本地自動存檔：${state.settings.autoSave?'開啟':'關閉'}<br>🌙 離線修行：${state.settings.offlineReward?'開啟':'關閉'}<br>📦 存檔版本：V${SAVE_VERSION}</div><button class="btn-action" style="width:100%" onclick="saveLocal(false)">💾 立即保存</button><button class="btn-action" style="width:100%;background:#2563eb;color:#fff;border-color:#60a5fa" onclick="state.settings.offlineReward=!state.settings.offlineReward;openSettings()">🌙 切換離線修行</button><button class="btn-action" style="width:100%;background:#7f1d1d;color:#fff;border-color:#f87171" onclick="localStorage.removeItem('${SAVE_KEY}');toast('已清除本機自動存檔');closeModal()">🗑️ 清除本機自動存檔</button><div style="font-size:13px;color:#f87171">JSON 匯入/匯出功能仍保留，可作為跨裝置備份。</div><button class="btn-close" style="width:100%" onclick="closeModal()">關閉</button></div>`;showModal('⚙️ V4 遊戲設定',html)};
+  // 改正主城文字
+  document.querySelectorAll('.building-tag').forEach(x=>{if(x.innerText.includes('門技台'))x.innerHTML=x.innerHTML.replace('門技台','鬥技台')});
+  // 初始化
+  normalizeState();loadLocal();normalizeState();dailyReset();installHomeSummary();updateUI();refreshAllViews();updateSummary();
+  const originalUpdate=window.updateUI;window.updateUI=function(){originalUpdate();updateSummary();if(state.settings?.autoSave)saveLocal(true)};
+  setInterval(()=>{if(state.settings?.autoSave)saveLocal(true)},5000);
+  window.addEventListener('beforeunload',()=>saveLocal(true));
+})();
+</script>
+
 </body>
 </html>

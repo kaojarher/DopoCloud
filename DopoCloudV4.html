@@ -1,0 +1,2167 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>蒼穹仙軌 - 專家級長者高對比無障礙版</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            user-select: none;
+            -webkit-user-select: none;
+            font-family: "PingFang TC", "Microsoft JhengHei", "Heiti TC", sans-serif;
+        }
+
+        body, html {
+            width: 100%;
+            height: 100dvh;
+            overflow: hidden;
+            background-color: #000000;
+            color: #ffffff;
+            font-size: 19px;
+            font-weight: 700;
+            line-height: 1.5;
+        }
+
+        #game-container {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            max-width: 540px;
+            margin: 0 auto;
+            background: #000000;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            overflow: hidden;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+
+        /* 頂部玩家資訊欄 */
+        .top-bar {
+            background: #111111;
+            padding: 12px 16px;
+            border-bottom: 4px solid #facc15;
+            z-index: 30;
+            flex-shrink: 0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+/* 地圖關卡 */
+.map-container { 
+    flex: 1; 
+    position: relative; 
+    /* 修改背景：結合暗色漸層與多層山峰剪影效果 */
+    background: 
+        /* 前景近山剪影 */
+        polygon(0% 100%, 15% 70%, 35% 100%, 50% 65%, 70% 100%, 85% 75%, 100% 100%) no-repeat,
+        /* 背景遠山漸層 */
+        linear-gradient(180deg, #09090b 0%, #1e1b4b 50%, #000000 100%);
+    background: 
+        radial-gradient(circle at 50% 20%, rgba(56, 189, 248, 0.15), transparent 70%),
+        linear-gradient(to bottom, rgba(0,0,0,0.3), rgba(0,0,0,0.8)),
+        repeating-linear-gradient(135deg, #09090b 0px, #09090b 10px, #111116 10px, #111116 20px);
+    overflow-y: auto; 
+    padding: 24px 0; 
+    display: flex; 
+    flex-direction: column-reverse; 
+    align-items: center; 
+    gap: 24px; 
+}
+        .user-profile { display: flex; align-items: center; gap: 12px; }
+        .avatar { 
+            width: 56px; height: 56px; border-radius: 50%; 
+            background: #222222; border: 3px solid #facc15; 
+            display: flex; align-items: center; justify-content: center; font-size: 30px; 
+            overflow: hidden;
+        }
+        .user-meta { display: flex; flex-direction: column; gap: 4px; }
+        .user-name { font-size: 20px; font-weight: bold; color: #38bdf8; }
+        .user-power { font-size: 17px; color: #f87171; font-weight: bold; }
+        .vip-tag { font-size: 14px; background: #dc2626; color: #ffffff; padding: 2px 8px; border-radius: 6px; font-weight: bold; }
+
+        .currency-bar { display: flex; flex-direction: column; gap: 6px; align-items: flex-end; }
+        .currency-pill { 
+            background: #18181b; border: 2px solid #facc15; 
+            padding: 4px 12px; border-radius: 20px; font-size: 16px; color: #facc15; font-weight: bold; 
+            display: flex; align-items: center; gap: 6px;
+        }
+
+        /* 視圖區域 */
+        .view-page { flex: 1; position: relative; overflow: hidden; display: none; }
+        .view-page.active { display: flex; flex-direction: column; }
+
+        /* VIEW 1: 主城 */
+        #page-city { position: relative; width: 100%; height: 100%; overflow: hidden; }
+        
+        .city-scroll-wrapper {
+            display: flex;
+            width: 300%;
+            height: 100%;
+            transition: transform 0.3s ease-out;
+        }
+
+        .city-panel {
+            width: 33.333%;
+            height: 100%;
+            position: relative;
+            background-size: cover;
+            background-position: center;
+            background-color: #09090b;
+        }
+
+        .building-tag {
+            position: absolute;
+            background: #1e1b4b;
+            border: 3px solid #facc15;
+            color: #ffffff;
+            padding: 12px 20px;
+            border-radius: 16px;
+            font-size: 22px;
+            font-weight: bold;
+            box-shadow: 0 8px 16px rgba(0,0,0,0.9);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-arrow {
+            position: absolute;
+            top: 40%;
+            transform: translateY(-50%);
+            width: 60px; height: 60px;
+            background: #000000;
+            border: 3px solid #facc15;
+            border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 32px; color: #facc15;
+            z-index: 25; cursor: pointer;
+        }
+        .arrow-left { left: 12px; }
+        .arrow-right { right: 12px; }
+
+        .city-overlay-bottom {
+            position: absolute;
+            bottom: 16px; left: 12px; right: 12px;
+            z-index: 20;
+        }
+
+        .quest-box {
+            background: #111111;
+            border: 3px solid #facc15;
+            border-radius: 16px;
+            padding: 14px 16px;
+            display: flex;
+            align-items: center;
+            gap: 14px;
+        }
+
+        /* 通用頁面風格 */
+        .page-header { 
+            padding: 16px; font-size: 22px; font-weight: bold; 
+            color: #facc15; background: #111111; text-align: center; 
+            border-bottom: 3px solid #27272a; flex-shrink: 0; 
+        }
+        .grid-panel { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+        
+        .card-item { 
+            background: #18181b; border: 3px solid #3f3f46; 
+            border-radius: 16px; padding: 18px; 
+            display: flex; align-items: center; justify-content: space-between; 
+        }
+        .card-item.active-item { border-color: #facc15; }
+
+        /* 商鋪與煉藥 Tab */
+        .shop-tabs { display: flex; gap: 8px; margin-bottom: 12px; border-bottom: 2px solid #3f3f46; padding-bottom: 8px; }
+        .shop-tab-btn { flex: 1; background: #27272a; color: #fff; border: 2px solid #52525b; border-radius: 10px; padding: 8px 0; font-size: 16px; font-weight: bold; cursor: pointer; text-align: center; }
+        .shop-tab-btn.active { background: #facc15; color: #000; border-color: #facc15; }
+
+        /* 背包區域 */
+        .bag-grid { flex: 1; padding: 16px; overflow-y: auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; align-content: start; }
+        .bag-slot { 
+            background: #18181b; border: 3px solid #3f3f46; 
+            border-radius: 16px; aspect-ratio: 1; display: flex; 
+            flex-direction: column; align-items: center; justify-content: center; 
+            font-size: 46px; position: relative; cursor: pointer; 
+        }
+        .bag-count { 
+            position: absolute; bottom: 6px; right: 6px; 
+            font-size: 16px; color: #ffffff; font-weight: bold; 
+            background: #000000; padding: 2px 8px; border-radius: 8px; border: 2px solid #facc15; 
+        }
+
+        /* 地圖關卡 */
+        .map-container { flex: 1; position: relative; background: #000000; overflow-y: auto; padding: 24px 0; display: flex; flex-direction: column-reverse; align-items: center; gap: 24px; }
+        .chapter-node { display: flex; flex-direction: column; align-items: center; cursor: pointer; width: 100%; }
+        .chapter-badge { background: #18181b; border: 2px solid #facc15; padding: 6px 18px; border-radius: 20px; font-size: 17px; color: #fff; font-weight: bold; margin-bottom: 8px; }
+        .chapter-icon { width: 72px; height: 72px; border-radius: 50%; background: #27272a; border: 4px solid #52525b; display: flex; align-items: center; justify-content: center; font-size: 36px; overflow: hidden; }
+        .chapter-node.cleared .chapter-icon { background: #15803d; border-color: #4ade80; }
+        .chapter-node.current .chapter-icon { background: #b91c1c; border-color: #facc15; }
+
+        /* 對戰畫面 */
+        #battle-overlay {
+            display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: #000000; z-index: 150; flex-direction: column; justify-content: space-between;
+            overflow: hidden;
+        }
+
+        .battle-header { padding: 14px 16px; display: flex; flex-direction: column; gap: 8px; background: #111111; border-bottom: 4px solid #facc15; }
+        .battle-top-info { display: flex; justify-content: space-between; align-items: center; }
+        .element-badge {
+            width: 48px; height: 48px; border-radius: 50%; background: #dc2626;
+            border: 3px solid #facc15; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; font-size: 22px; color: #ffffff;
+        }
+        .battle-title-tag { font-size: 26px; font-weight: bold; color: #facc15; }
+        .battle-notice { background: #18181b; border-radius: 12px; padding: 8px 12px; font-size: 16px; color: #ffffff; text-align: center; border: 2px solid #3b82f6; font-weight: bold; }
+
+        .arena-stage {
+            flex: 1; margin: 12px; background: #09090b; border-radius: 20px;
+            border: 3px solid #27272a; display: flex; justify-content: space-between; align-items: center; padding: 14px;
+            position: relative; overflow: hidden;
+        }
+        .team-formation { display: flex; flex-direction: column; justify-content: space-around; height: 100%; width: 48%; }
+        .hero-unit { display: flex; align-items: center; gap: 8px; position: relative; transition: transform 0.2s; }
+        .unit-elem {
+            width: 30px; height: 30px; border-radius: 50%; font-size: 15px; font-weight: bold;
+            display: flex; align-items: center; justify-content: center; color: #ffffff; flex-shrink: 0; border: 2px solid #ffffff;
+        }
+        .elem-fire { background: #ef4444; }
+        .elem-water { background: #3b82f6; }
+        .elem-wind { background: #10b981; }
+        .elem-thunder { background: #a855f7; }
+
+        .unit-avatar {
+            width: 54px; height: 54px; border-radius: 50%; background: #18181b;
+            border: 3px solid #facc15; display: flex; align-items: center; justify-content: center; font-size: 30px;
+            position: relative; overflow: hidden;
+        }
+        .unit-bars { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+        .unit-hp-bg { width: 100%; height: 16px; background: #27272a; border-radius: 8px; overflow: hidden; border: 2px solid #71717a; }
+        .unit-hp-fill { height: 100%; background: #22c55e; width: 100%; transition: width 0.3s; }
+
+        /* 特效與動畫樣式 */
+        .unit-hit { animation: hitFlash 0.3s ease-in-out; }
+        .unit-attack { animation: atkBump 0.3s ease-in-out; }
+        .screen-shake { animation: shake 0.4s ease-in-out; }
+
+        @keyframes hitFlash {
+            0% { filter: brightness(1); transform: scale(1); }
+            50% { filter: brightness(3) drop-shadow(0 0 10px #ef4444); transform: scale(0.9); }
+            100% { filter: brightness(1); transform: scale(1); }
+        }
+        @keyframes atkBump {
+            0% { transform: translateX(0); }
+            50% { transform: translateX(15px); }
+            100% { transform: translateX(0); }
+        }
+        @keyframes shake {
+            0% { transform: translate(0, 0); }
+            25% { transform: translate(-8px, 8px); }
+            50% { transform: translate(8px, -8px); }
+            75% { transform: translate(-8px, -8px); }
+            100% { transform: translate(0, 0); }
+        }
+
+        .damage-pop {
+            position: absolute;
+            font-size: 24px;
+            font-weight: 900;
+            color: #ef4444;
+            text-shadow: 2px 2px 0 #000, -2px -2px 0 #000, 2px -2px 0 #000, -2px 2px 0 #000;
+            pointer-events: none;
+            animation: floatUp 0.8s ease-out forwards;
+            z-index: 100;
+        }
+        .damage-pop.skill-pop {
+            font-size: 30px;
+            color: #facc15;
+            text-shadow: 0 0 10px #ef4444, 2px 2px 0 #000;
+        }
+
+        @keyframes floatUp {
+            0% { opacity: 1; transform: translateY(0) scale(1.2); }
+            100% { opacity: 0; transform: translateY(-40px) scale(0.9); }
+        }
+
+        .battle-bottom-panel { padding: 14px 16px; display: flex; flex-direction: column; gap: 12px; background: #111111; border-top: 4px solid #facc15; }
+        .battle-log {
+            height: 110px; background: #000000; border: 2px solid #52525b; border-radius: 12px;
+            padding: 12px; overflow-y: auto; font-size: 17px; color: #ffffff; display: flex; flex-direction: column; gap: 8px; line-height: 1.5;
+        }
+        .battle-controls { display: flex; justify-content: space-between; align-items: center; }
+        .btn-battle-ctrl {
+            width: 60px; height: 60px; border-radius: 50%; background: #000000;
+            border: 3px solid #facc15; color: #facc15; font-weight: bold; font-size: 22px;
+            display: flex; align-items: center; justify-content: center; cursor: pointer;
+        }
+
+        .hero-card-detail {
+            background: #111111; border: 4px solid #facc15; border-radius: 20px;
+            padding: 24px; display: flex; flex-direction: column; align-items: center; gap: 16px; text-align: center;
+        }
+        .hero-card-avatar {
+            width: 120px; height: 120px; border-radius: 50%; background: #1e1b4b;
+            border: 5px solid #facc15; display: flex; align-items: center; justify-content: center; font-size: 64px;
+            overflow: hidden;
+        }
+        .hero-card-avatar .sprite {
+            transform: scale(2.2);
+            transform-origin: center center;
+        }
+
+        /* 底部導覽列 */
+        .bottom-nav {
+            background: #000000; border-top: 4px solid #facc15;
+            display: flex; justify-content: space-around; padding: 10px 0;
+            flex-shrink: 0; z-index: 30; min-height: 76px;
+        }
+        .nav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; cursor: pointer; color: #a1a1aa; font-size: 14px; font-weight: bold; width: 14%; }
+        .nav-item.active { color: #facc15; font-size: 16px; border-top: 4px solid #facc15; margin-top: -10px; }
+        .nav-icon { font-size: 26px; }
+
+        /* 頂部境界標籤 */
+        .realm-tag {
+            display: inline-flex; align-items: center; gap: 4px;
+            font-size: 14px; font-weight: 900; padding: 3px 10px;
+            border-radius: 10px; border: 2px solid #94a3b8; color: #ffffff;
+            background: rgba(255,255,255,0.06); transition: all 0.5s ease;
+        }
+        .realm-sub-text { font-size: 13px; color: #a1a1aa; font-weight: bold; margin-top: 2px; }
+
+        /* ===== 修練畫面 (境界系統圖形化) ===== */
+        .realm-orb-wrap { display: flex; flex-direction: column; align-items: center; padding: 22px 16px 6px; gap: 10px; }
+        .realm-orb {
+            width: 180px; height: 180px; border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            position: relative; transition: background 0.6s ease;
+        }
+        .realm-orb::before {
+            content: ''; position: absolute; inset: 9px; border-radius: 50%;
+            background: #09090b; border: 2px solid rgba(255,255,255,0.08);
+        }
+        .realm-orb-inner { position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+        .realm-orb-icon { font-size: 52px; filter: drop-shadow(0 0 10px rgba(255,255,255,0.5)); animation: orbFloat 3s ease-in-out infinite; }
+        .realm-orb-label { font-size: 20px; font-weight: 900; color: #ffffff; text-align: center; }
+        .realm-orb-power { font-size: 13px; color: #a1a1aa; font-weight: bold; }
+        .realm-orb.peak { animation: peakGlow 1.6s ease-in-out infinite; }
+        @keyframes orbFloat { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
+        @keyframes peakGlow {
+            0%, 100% { box-shadow: 0 0 20px 4px rgba(250,204,21,0.5); }
+            50% { box-shadow: 0 0 38px 12px rgba(250,204,21,0.9); }
+        }
+
+        .realm-progress-bar { width: 220px; height: 14px; border-radius: 8px; background: #27272a; border: 2px solid #52525b; overflow: hidden; }
+        .realm-progress-fill { height: 100%; transition: width 0.6s ease; }
+
+        .realm-next-info { font-size: 15px; color: #e4e4e7; text-align: center; padding: 4px 20px 0; }
+        .realm-next-info b { color: #38bdf8; }
+
+        .realm-roadmap-title { font-size: 15px; color: #facc15; font-weight: bold; padding: 14px 16px 0; }
+        .realm-roadmap { display: flex; gap: 10px; overflow-x: auto; padding: 10px 16px 6px; }
+        .realm-chip { flex-shrink: 0; display: flex; flex-direction: column; align-items: center; gap: 6px; width: 62px; opacity: 0.35; filter: grayscale(1); transition: all 0.4s ease; }
+        .realm-chip.cleared { opacity: 0.9; filter: grayscale(0.15); }
+        .realm-chip.current { opacity: 1; filter: grayscale(0); }
+        .realm-chip-icon {
+            width: 46px; height: 46px; border-radius: 50%; background: #18181b;
+            border: 3px solid #52525b; display: flex; align-items: center; justify-content: center; font-size: 22px;
+        }
+        .realm-chip.current .realm-chip-icon { border-color: #facc15; box-shadow: 0 0 12px rgba(250,204,21,0.8); }
+        .realm-chip.cleared .realm-chip-icon { border-color: #4ade80; }
+        .realm-chip-name { font-size: 11px; font-weight: bold; text-align: center; color: #ffffff; line-height: 1.2; }
+
+        .practice-actions { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+        .practice-card { background: #18181b; border: 3px solid #3f3f46; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+        .practice-card-title { font-size: 18px; font-weight: bold; color: #facc15; display: flex; align-items: center; gap: 8px; }
+        .practice-card-desc { font-size: 14px; color: #d4d4d8; }
+
+        /* 丹藥品級徽章 */
+        .grade-badge { display: inline-block; font-size: 12px; font-weight: 900; padding: 2px 9px; border-radius: 8px; color: #000000; margin-right: 6px; flex-shrink: 0; }
+
+        /* 突破特效 */
+        .breakthrough-fx { position: absolute; inset: 0; z-index: 500; display: none; align-items: center; justify-content: center; pointer-events: none; overflow: hidden; }
+        .breakthrough-fx.show { display: flex; }
+        .bt-burst { position: absolute; width: 20px; height: 20px; border-radius: 50%; animation: btBurst 1.1s ease-out forwards; }
+        @keyframes btBurst { 0% { transform: scale(0); opacity: 1; } 60% { opacity: 0.7; } 100% { transform: scale(45); opacity: 0; } }
+        .bt-text { position: relative; text-align: center; text-shadow: 0 4px 14px rgba(0,0,0,0.95); animation: btTextPop 1.6s ease-out forwards; }
+        @keyframes btTextPop {
+            0% { transform: scale(0.4); opacity: 0; }
+            25% { transform: scale(1.15); opacity: 1; }
+            70% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(1); opacity: 0; }
+        }
+        .bt-sub { font-size: 18px; font-weight: bold; letter-spacing: 3px; }
+        .bt-main { font-size: 32px; font-weight: 900; margin-top: 6px; }
+
+        /* Modal */
+        .modal { display: none; position: absolute; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.92); z-index: 200; align-items: center; justify-content: center; }
+        .modal-content { width: 92%; background: #18181b; border: 4px solid #facc15; border-radius: 24px; padding: 24px; text-align: center; max-height: 85%; overflow-y: auto; }
+        .modal-header { font-size: 24px; color: #facc15; font-weight: bold; margin-bottom: 16px; }
+        .modal-body { font-size: 18px; color: #ffffff; margin-bottom: 24px; line-height: 1.6; text-align: left; }
+        .modal-footer { display: flex; justify-content: center; gap: 16px; }
+        .btn-action { background: #22c55e; color: #000000; font-weight: bold; border: 3px solid #86efac; padding: 14px 28px; border-radius: 14px; font-size: 18px; cursor: pointer; }
+        .btn-close { background: #3f3f46; color: #ffffff; font-weight: bold; border: 3px solid #a1a1aa; padding: 14px 28px; border-radius: 14px; font-size: 18px; cursor: pointer; }
+
+        /* ============================================
+           DOPOPIC.PNG CSS 精靈圖示總表
+           共 32 個圖示，已與使用者逐一確認裁切範圍
+           使用方式：<div class="sprite sprite-xxx"></div>
+           ============================================ */
+
+        .sprite {
+          background-image: url('DOPOPIC.PNG');
+          background-repeat: no-repeat;
+          display: inline-block;
+          flex-shrink: 0;
+        }
+
+        /* ---------- 角色圖 ---------- */
+        .sprite-guolong-full {      /* 古龍璩淵 全身立繪 */
+          background-position: -30px -12px;
+          width: 78px; height: 120px;
+        }
+        .sprite-guolong-avatar {    /* 古龍璩淵 圓形頭像 */
+          background-position: -138px -12px;
+          width: 64px; height: 64px;
+        }
+
+        /* ---------- NPC 頭像（12 個） ---------- */
+        .sprite-xiaolong {          /* 小龍 */
+          background-position: -291px -9px;
+          width: 50px; height: 50px;
+        }
+        .sprite-xuner {              /* 迅兒 */
+          background-position: -357px -9px;
+          width: 50px; height: 50px;
+        }
+        .sprite-meidusha {           /* 梅杜莎 */
+          background-position: -423px -9px;
+          width: 50px; height: 50px;
+        }
+        .sprite-nalan-yanran {       /* 納蘭嫣然 */
+          background-position: -491px -9px;
+          width: 50px; height: 50px;
+        }
+        .sprite-yunshan {            /* 雲山 */
+          background-position: -557px -9px;
+          width: 50px; height: 50px;
+        }
+        .sprite-yaolao {             /* 姚老 */
+          background-position: -624px -12px;
+          width: 48px; height: 48px;
+        }
+        .sprite-guolong-small {      /* 古龍璩淵（小頭像） */
+          background-position: -291px -81px;
+          width: 50px; height: 50px;
+        }
+        .sprite-nanlan-guard {       /* 南蘭家族守 */
+          background-position: -358px -82px;
+          width: 48px; height: 48px;
+        }
+        .sprite-zilan-young {        /* 紫闌家幼者 */
+          background-position: -423px -85px;
+          width: 50px; height: 50px;
+        }
+        .sprite-zijing-lion-king {   /* 紫晶水狩獅王 */
+          background-position: -483px -80px;
+          width: 67px; height: 65px;
+        }
+        .sprite-tamo-guard {         /* 搭摩守兵 */
+          background-position: -558px -82px;
+          width: 50px; height: 50px;
+        }
+        .sprite-warrior-unlabeled {  /* 無標籤戰士圖示 */
+          background-position: -624px -82px;
+          width: 50px; height: 50px;
+        }
+
+        /* ---------- 建築圖示（7 個） ---------- */
+        .sprite-arena {               /* 鬥技台 */
+          background-position: -23px -158px;
+          width: 72px; height: 64px;
+        }
+        .sprite-mailbox {             /* 信箱 */
+          background-position: -132px -159px;
+          width: 44px; height: 64px;
+        }
+        .sprite-tower {                /* 鎮妖之塔 */
+          background-position: -225px -155px;
+          width: 38px; height: 69px;
+        }
+        .sprite-recruit {              /* 招募 */
+          background-position: -310px -160px;
+          width: 57px; height: 63px;
+        }
+        .sprite-star-altar {           /* 升星台 */
+          background-position: -403px -160px;
+          width: 63px; height: 62px;
+        }
+        .sprite-capital-shop {         /* 帝都商鋪 */
+          background-position: -496px -157px;
+          width: 67px; height: 66px;
+        }
+        .sprite-capital-pharmacy {     /* 帝都煉藥房 */
+          background-position: -589px -157px;
+          width: 71px; height: 66px;
+        }
+
+        /* ---------- 材料圖示（11 個） ---------- */
+        .sprite-purple-crystal-card {  /* 紫晶卡/靈晶 */
+          background-position: -327px -256px;
+          width: 17px; height: 25px;
+        }
+        .sprite-gold-coin {            /* 金幣 */
+          background-position: -390px -254px;
+          width: 32px; height: 25px;
+        }
+        .sprite-crystal-source {       /* 伴生紫晶源 */
+          background-position: -451px -253px;
+          width: 28px; height: 26px;
+        }
+        .sprite-monster-core {         /* 魔核 */
+          background-position: -508px -254px;
+          width: 30px; height: 27px;
+        }
+        .sprite-dragon-blood {         /* 龍鱗精血 */
+          background-position: -569px -253px;
+          width: 24px; height: 28px;
+        }
+        .sprite-heaven-fruit {         /* 天靈幼果 */
+          background-position: -624px -255px;
+          width: 30px; height: 26px;
+        }
+        .sprite-xuantian-crystal {     /* 玄天赤晶 */
+          background-position: -389px -310px;
+          width: 34px; height: 29px;
+        }
+        .sprite-xuanzhong-ruler {      /* 玄重尺 */
+          background-position: -441px -300px;
+          width: 38px; height: 44px;
+        }
+        .sprite-qinglian-fire {        /* 青蓮地心火 */
+          background-position: -509px -300px;
+          width: 27px; height: 44px;
+        }
+        .sprite-baleng-scroll {        /* 八稜崩殘卷 */
+          background-position: -561px -302px;
+          width: 38px; height: 42px;
+        }
+        .sprite-ziyun-scroll {         /* 紫雲寘捲軸 */
+          background-position: -618px -300px;
+          width: 41px; height: 44px;
+        }
+    </style>
+</head>
+<body>
+
+<div id="game-container">
+    <!-- 頂部資訊欄 -->
+    <div class="top-bar">
+        <div class="user-profile">
+            <div class="avatar"><div class="sprite sprite-guolong-avatar"></div></div>
+            <div class="user-meta">
+                <div><span class="user-name">古龍璿淵</span> <span class="vip-tag">VIP0</span></div>
+                <div class="realm-tag" id="realm-tag-top">🌫️ 斗之氣三段</div>
+                <div class="realm-sub-text">鬥氣: <span id="val-power">65652</span></div>
+            </div>
+        </div>
+        <div class="currency-bar">
+            <div class="currency-pill" style="cursor:pointer; background:#27272a;" onclick="openSettings()">⚙️ 設定</div>
+            <div class="currency-pill"><div class="sprite sprite-purple-crystal-card"></div> <span id="val-gem">5494</span></div>
+            <div class="currency-pill"><div class="sprite sprite-gold-coin"></div> <span id="val-gold">65.3萬</span></div>
+        </div>
+    </div>
+
+    <!-- VIEW 1: 主城 -->
+    <div id="page-city" class="view-page active">
+        <div class="nav-arrow arrow-left" onclick="scrollCity(-1)">❮</div>
+        <div class="nav-arrow arrow-right" onclick="scrollCity(1)">❯</div>
+
+        <div class="city-scroll-wrapper" id="city-wrapper">
+            <div class="city-panel" id="panel-1">
+                <div class="building-tag" style="top: 25%; left: 35%;" onclick="openArena()"><div class="sprite sprite-arena"></div> 門技台</div>
+                <div class="building-tag" style="top: 50%; left: 35%; background: #1e3a8a;" onclick="openMail()"><div class="sprite sprite-mailbox"></div> 信件</div>
+            </div>
+
+            <div class="city-panel" id="panel-2">
+                <div class="building-tag" style="top: 22%; right: 20%; background: #581c87;" onclick="openTower()"><div class="sprite sprite-tower"></div> 試練之塔</div>
+                <div class="building-tag" style="top: 52%; right: 20%; background: #881337;" onclick="openGacha()"><div class="sprite sprite-recruit"></div> 招募</div>
+            </div>
+
+            <div class="city-panel" id="panel-3">
+                <div class="building-tag" style="top: 25%; left: 30%; background: #164e63;" onclick="openStarBench()"><div class="sprite sprite-star-altar"></div> 星辰台</div>
+                <div class="building-tag" style="top: 45%; left: 30%; background: #78350f;" onclick="openShop()"><div class="sprite sprite-capital-shop"></div> 商鋪</div>
+                <div class="building-tag" style="top: 65%; left: 30%; background: #065f46;" onclick="switchPage('alchemy')"><div class="sprite sprite-capital-pharmacy"></div> 煉藥房</div>
+            </div>
+        </div>
+
+        <div class="city-overlay-bottom">
+            <div class="quest-box">
+                <div class="sprite sprite-purple-crystal-card" style="transform: scale(1.5);"></div>
+                <div style="flex:1;">
+                    <div style="color:#facc15; font-weight:bold; font-size:17px;">獎勵：100紫晶卡</div>
+                    <div style="color:#ffffff; font-size:16px; font-weight:bold;" id="arena-quest-text">門技場挑戰 (0/3)</div>
+                </div>
+                <button id="btn-claim-quest" class="btn-action" style="padding:10px 18px; font-size:16px;" onclick="claimQuest()">領取</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 2: 門者 -->
+    <div id="page-heroes" class="view-page">
+        <div class="page-header">👤 門者陣容 (點擊看大圖)</div>
+        <div style="padding:14px 16px 0;">
+            <button class="btn-action" style="width:100%; background:#7c3aed; border-color:#c4b5fd; color:#ffffff;" onclick="openFormationSelect()">⚔️ 設定出戰陣容 (<span id="formation-count-label">0/5</span>)</button>
+        </div>
+        <div class="grid-panel" id="hero-grid"></div>
+    </div>
+
+    <!-- VIEW 3: 納戒 -->
+    <div id="page-bag" class="view-page">
+        <div class="page-header">💍 納戒背包</div>
+        <div class="bag-grid" id="bag-grid"></div>
+    </div>
+
+    <!-- VIEW 4: 煉藥房 -->
+    <div id="page-alchemy" class="view-page">
+        <div class="page-header">🔥 帝都煉藥房</div>
+        <div class="grid-panel" id="alchemy-recipes-grid"></div>
+    </div>
+
+    <!-- VIEW 5: 勢力 -->
+    <div id="page-guild" class="view-page">
+        <div class="page-header">🛡️ 帝都勢力</div>
+        <div style="padding:20px;">
+            <div class="card-item" style="flex-direction:column; align-items:flex-start; gap:16px;">
+                <div style="font-size:22px; color:#facc15; font-weight:bold;">🏛️ 米特爾家族領地</div>
+                <div style="color:#ffffff; font-size:17px;">每日可領取家族金幣津貼。</div>
+                <button class="btn-action" id="btn-guild-claim" style="width:100%;" onclick="claimGuildReward()">💰 領取津貼 (+50,000金幣)</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- VIEW 6: 歷練 -->
+    <div id="page-practice" class="view-page">
+        <div class="page-header">📜 歷練與修行</div>
+        <div style="flex:1; overflow-y:auto;" id="practice-content"></div>
+    </div>
+
+    <!-- VIEW 7: 冒險 -->
+    <div id="page-adventure" class="view-page">
+        <div class="page-header">🔥 冒險關卡</div>
+        <div class="map-container" id="map-container"></div>
+    </div>
+
+    <!-- 對戰畫面 -->
+    <div id="battle-overlay">
+        <div class="battle-header">
+            <div class="battle-top-info">
+                <div class="element-badge">火</div>
+                <div style="text-align:center;">
+                    <div style="font-size:16px; color:#e4e4e7;" id="battle-player-title">古龍璿淵</div>
+                    <div class="battle-title-tag">對陣</div>
+                </div>
+                <div style="font-size:18px; color:#facc15; font-weight:bold;" id="battle-round-tag">簡單1</div>
+            </div>
+            <div class="battle-notice">⚔️ 當前回合：第 <span id="battle-current-round">1</span> 回合</div>
+        </div>
+
+        <div class="arena-stage" id="arena-stage">
+            <div class="team-formation" id="player-team"></div>
+            <div class="team-formation" id="enemy-team"></div>
+        </div>
+
+        <div class="battle-bottom-panel">
+            <div class="battle-log" id="battle-log-content">
+                <div>[系統] 準備就緒，對戰開始！</div>
+            </div>
+            <div class="battle-controls">
+                <button class="btn-battle-ctrl" id="btn-speed" onclick="toggleSpeed()">x1</button>
+                <button class="btn-action" id="btn-finish-battle" style="display:none; padding:14px 32px;" onclick="closeBattle()">領取勝果</button>
+                <button class="btn-battle-ctrl" onclick="skipBattle()">⏭️</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 底部導覽列 -->
+    <div class="bottom-nav">
+        <div class="nav-item active" id="nav-city" onclick="switchPage('city')">
+            <div class="nav-icon">🏯</div>
+            <span>城市</span>
+        </div>
+        <div class="nav-item" id="nav-heroes" onclick="switchPage('heroes')">
+            <div class="nav-icon">👤</div>
+            <span>門者</span>
+        </div>
+        <div class="nav-item" id="nav-bag" onclick="switchPage('bag')">
+            <div class="nav-icon">💍</div>
+            <span>納戒</span>
+        </div>
+        <div class="nav-item" id="nav-alchemy" onclick="switchPage('alchemy')">
+            <div class="nav-icon">🔥</div>
+            <span>煉藥</span>
+        </div>
+        <div class="nav-item" id="nav-guild" onclick="switchPage('guild')">
+            <div class="nav-icon">🛡️</div>
+            <span>勢力</span>
+        </div>
+        <div class="nav-item" id="nav-practice" onclick="switchPage('practice')">
+            <div class="nav-icon">📜</div>
+            <span>歷練</span>
+        </div>
+        <div class="nav-item" id="nav-adventure" onclick="switchPage('adventure')">
+            <div class="nav-icon">⚔️</div>
+            <span>冒險</span>
+        </div>
+    </div>
+
+    <!-- 大字彈窗 -->
+    <div id="game-modal" class="modal">
+        <div class="modal-content">
+            <div id="modal-title" class="modal-header">標題</div>
+            <div id="modal-body" class="modal-body">內容...</div>
+            <div id="modal-footer" class="modal-footer">
+                <button class="btn-close" onclick="closeModal()">關閉</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 存檔匯入用隱藏檔案輸入框 -->
+    <input type="file" id="import-file-input" accept="application/json,.json" style="display:none" onchange="handleImportFile(event)">
+
+    <!-- 境界突破特效層 -->
+    <div id="breakthrough-fx" class="breakthrough-fx"></div>
+</div>
+
+<script>
+
+
+
+
+
+
+const chapterStories = {
+    1: { title: "烏坦城退婚", dialogue: "「三十年河東，三十年河西，莫欺少年窮！」", boss: "納蘭家護衛" },
+    3: { title: "紫晶翼獅王", dialogue: "「搶奪伴生紫晶源，先過本王這關！」", boss: "紫晶翼獅王" },
+    10: { title: "雲嵐宗覆滅戰", dialogue: "「雲山老狗，今日便是我蕭炎討回公道之時！」", boss: "雲山" }
+};
+
+/* ========= 境界修為系統（仿《斗破蒼穹》境界設定，遊戲化簡化版） =========
+   十一大境界：斗之氣 → 斗者 → 斗師 → 大斗師 → 斗靈 → 斗王 → 斗皇 → 斗宗 → 斗尊 → 斗聖 → 斗帝
+   斗之氣以「段」計算（一段~九段），斗者以上以「星」計算（一星~九星），
+   斗帝為終極境界，再細分為 初期／中期／巔峰。此為遊戲平衡設計，非原著精確考據。 */
+const realmNames  = ['斗之氣', '斗者', '斗師', '大斗師', '斗靈', '斗王', '斗皇', '斗宗', '斗尊', '斗聖', '斗帝'];
+const realmIcons  = ['🌫️', '💧', '🍃', '🌿', '🔮', '👑', '⚡', '🔥', '☄️', '🌟', '👹'];
+const realmColors = ['#94a3b8', '#38bdf8', '#4ade80', '#22c55e', '#a78bfa', '#c084fc', '#f472b6', '#fb923c', '#f87171', '#facc15', '#fde047'];
+const realmBases  = [0, 800, 3000, 9000, 25000, 60000, 130000, 280000, 600000, 1300000, 3000000];
+const cnNumList = ['', '一', '二', '三', '四', '五', '六', '七', '八', '九'];
+
+function cnNum(n) { return cnNumList[n] || n; }
+
+/* 依據目前鬥氣(power)計算所在境界資訊 */
+function getCultivationInfo(power) {
+    const lastIdx = realmBases.length - 1;
+    let idx = 0;
+    for (let i = 0; i < realmBases.length; i++) {
+        if (power >= realmBases[i]) idx = i; else break;
+    }
+    const base = realmBases[idx];
+    const nextBase = idx < lastIdx ? realmBases[idx + 1] : base * 2; // 斗帝為終極境界，以雙倍推算進度條
+    const range = nextBase - base;
+    const into = Math.max(0, power - base);
+    const step = range / 9;
+    let subLevel = Math.min(9, Math.floor(into / step) + 1);
+    const subBase = base + (subLevel - 1) * step;
+    const subNext = base + subLevel * step;
+    const subProgress = Math.min(1, subNext > subBase ? (power - subBase) / (subNext - subBase) : 1);
+    return {
+        idx, name: realmNames[idx], icon: realmIcons[idx], color: realmColors[idx],
+        subLevel, subUnit: idx === 0 ? '段' : '星',
+        subProgress, base, nextBase, subNext,
+        isLastRealm: idx === lastIdx,
+        isPeak: idx === lastIdx && subLevel === 9 && subProgress >= 0.999
+    };
+}
+
+/* 產生境界等第完整文字標籤 */
+function getRealmLevelLabel(info) {
+    if (info.isLastRealm) {
+        const stage = info.subLevel <= 3 ? '初期' : (info.subLevel <= 6 ? '中期' : '巔峰');
+        return `${info.name}${stage}`;
+    }
+    return `${info.name}${cnNum(info.subLevel)}${info.subUnit}`;
+}
+
+/* 統一的鬥氣增加函式：自動偵測境界／小境突破並觸發特效 */
+function gainPower(amount) {
+    const before = getCultivationInfo(state.power);
+    state.power += Math.round(amount);
+    const after = getCultivationInfo(state.power);
+    updateUI();
+
+    if (after.idx > before.idx) {
+        triggerBreakthroughFX(true, after);
+        return { breakthrough: true, major: true, text: `\n\n⚡「轟隆——」一股龐大的鬥氣衝破瓶頸！\n成功突破至【${getRealmLevelLabel(after)}】境界！` };
+    } else if (after.subLevel > before.subLevel) {
+        triggerBreakthroughFX(false, after);
+        return { breakthrough: true, major: false, text: `\n\n✨ 經脈運轉，鬥氣愈發精純，晉升至【${getRealmLevelLabel(after)}】！` };
+    }
+    return { breakthrough: false, text: '' };
+}
+
+/* 全螢幕境界突破特效 */
+function triggerBreakthroughFX(major, info) {
+    const fx = document.getElementById('breakthrough-fx');
+    const label = getRealmLevelLabel(info);
+    fx.innerHTML = `
+        <div class="bt-burst" style="background:radial-gradient(circle, ${info.color}, transparent 70%); left:calc(50% - 10px); top:calc(50% - 10px);"></div>
+        <div class="bt-text" style="color:${info.color};">
+            <div class="bt-sub">${major ? '⚡ 境 界 突 破 ⚡' : '✨ 修 為 精 進 ✨'}</div>
+            <div class="bt-main">${info.icon} ${label}</div>
+        </div>
+    `;
+    fx.classList.add('show');
+    const container = document.getElementById('game-container');
+    container.classList.add('screen-shake');
+    setTimeout(() => {
+        fx.classList.remove('show');
+        container.classList.remove('screen-shake');
+    }, major ? 1700 : 1100);
+}
+
+/* 更新頂部境界標籤 */
+function syncRealmTag() {
+    const info = getCultivationInfo(state.power);
+    const tag = document.getElementById('realm-tag-top');
+    if (!tag) return;
+    tag.innerText = `${info.icon} ${getRealmLevelLabel(info)}`;
+    tag.style.borderColor = info.color;
+    tag.style.color = info.color;
+}
+
+/* 繪製歷練/修練頁面（境界圖形化） */
+function renderPracticePage() {
+    const wrap = document.getElementById('practice-content');
+    if (!wrap) return;
+    const info = getCultivationInfo(state.power);
+    const label = getRealmLevelLabel(info);
+    const pct = Math.round(info.subProgress * 100);
+    const range = info.nextBase - info.base;
+    const remain = Math.max(0, Math.round(info.subNext - state.power));
+    const nextRealmRemain = info.isLastRealm ? null : Math.max(0, info.nextBase - state.power);
+
+    let roadmapHtml = '';
+    realmNames.forEach((name, i) => {
+        let cls = 'realm-chip';
+        if (i < info.idx) cls += ' cleared';
+        else if (i === info.idx) cls += ' current';
+        roadmapHtml += `
+            <div class="${cls}">
+                <div class="realm-chip-icon">${realmIcons[i]}</div>
+                <div class="realm-chip-name">${name}</div>
+            </div>
+        `;
+    });
+
+    const gainAmount = Math.max(500, Math.round((info.subNext - info.base) / 9));
+
+    wrap.innerHTML = `
+        <div class="realm-orb-wrap">
+            <div class="realm-orb ${info.isPeak ? 'peak' : ''}" style="background: conic-gradient(${info.color} ${pct}%, #27272a ${pct}%);">
+                <div class="realm-orb-inner">
+                    <div class="realm-orb-icon">${info.icon}</div>
+                    <div class="realm-orb-label" style="color:${info.color};">${label}</div>
+                    <div class="realm-orb-power">鬥氣 ${state.power.toLocaleString()}</div>
+                </div>
+            </div>
+            <div class="realm-progress-bar">
+                <div class="realm-progress-fill" style="width:${pct}%; background:${info.color};"></div>
+            </div>
+            <div class="realm-next-info">
+                ${info.isPeak
+                    ? `🌟 已臻至斗帝巔峰境界，鬥氣渾厚無匹！`
+                    : `距離下一小境還需 <b>${remain.toLocaleString()}</b> 鬥氣` +
+                      (nextRealmRemain !== null && nextRealmRemain > 0
+                        ? `<br>距離突破【${realmNames[info.idx + 1]}】大境界還需 <b>${nextRealmRemain.toLocaleString()}</b> 鬥氣` : '')
+                }
+            </div>
+        </div>
+
+        <div class="realm-roadmap-title">🗺️ 修行之路</div>
+        <div class="realm-roadmap">${roadmapHtml}</div>
+
+        <div class="practice-actions">
+            <div class="practice-card">
+                <div class="practice-card-title">🧘 閉關打坐</div>
+                <div class="practice-card-desc">盤膝運轉大周天，牽引天地元氣淬煉經脈，穩步增進修為。</div>
+                <button class="btn-action" style="width:100%; background:#8b5cf6; color:#ffffff; border-color:#c084fc;" onclick="doPractice()">✨ 運行大周天 (+${gainAmount.toLocaleString()}鬥氣)</button>
+            </div>
+            <div class="practice-card">
+                <div class="practice-card-title">💊 服丹突破</div>
+                <div class="practice-card-desc">服用納戒中的丹藥，可瞬間爆發大量鬥氣，助你加速突破瓶頸。</div>
+                <button class="btn-action" style="width:100%; background:#dc2626; color:#ffffff; border-color:#f87171;" onclick="switchPage('bag')">💍 前往納戒使用丹藥</button>
+            </div>
+            <div class="practice-card">
+                <div class="practice-card-title">🔥 前往煉藥房</div>
+                <div class="practice-card-desc">材料齊備即可開爐煉丹，煉製更高品級的丹藥助修為飛昇。</div>
+                <button class="btn-action" style="width:100%; background:#065f46; color:#ffffff; border-color:#34d399;" onclick="switchPage('alchemy')">🧪 前往煉藥房</button>
+            </div>
+        </div>
+    `;
+}
+
+const heroPool = [
+    { name: '蕭炎', spriteClass: 'sprite-xiaolong', avatar: '🔥', skill: '佛怒火蓮', quality: 'SSR', power: 28000, elem: 'fire', elemText: '火' },
+    { name: '美杜莎', spriteClass: 'sprite-meidusha', avatar: '🐍', skill: '七彩吞天蟒', quality: 'SSR', power: 35000, elem: 'fire', elemText: '火' },
+    { name: '納蘭嫣然', spriteClass: 'sprite-nalan-yanran', avatar: '🗡️', skill: '風之極·落日耀', quality: 'SR', power: 18000, elem: 'wind', elemText: '風' },
+    { name: '小醫仙', spriteClass: 'sprite-xuner', avatar: '🧪', skill: '厄難毒體', quality: 'SSR', power: 32000, elem: 'thunder', elemText: '雷' },
+    { name: '雲山', spriteClass: 'sprite-yunshan', avatar: '🌪️', skill: '風剎湮罡', quality: 'SR', power: 21000, elem: 'wind', elemText: '風' },
+    { name: '薰兒', spriteClass: 'sprite-xuner', avatar: '✨', skill: '帝印決', quality: 'SSR', power: 38000, elem: 'fire', elemText: '火' }
+];
+
+/* 丹藥品級對照色（一品～九品，帝品為頂級）*/
+const pillGradeColors = {
+    1: '#9ca3af', 2: '#4ade80', 3: '#38bdf8', 4: '#a78bfa', 5: '#f472b6',
+    6: '#c026d3', 7: '#fb923c', 8: '#eab308', 9: '#dc2626', 10: '#fde047'
+};
+function pillGradeLabel(g) { return g === 10 ? '帝品' : `${cnNum(g)}品`; }
+function pillGradeBadge(g) {
+    if (!g) return '';
+    return `<span class="grade-badge" style="background:${pillGradeColors[g]};">${pillGradeLabel(g)}</span>`;
+}
+
+const shopCatalog = [
+    // 丹藥類：一品～九品 + 帝品，品級越高效果越強
+    { id: 'p_g1', cat: 'pills', grade: 1, name: '一品培元丹', icon: '🌱', price: 20000, currency: 'gold', desc: '入門丹藥，溫養經脈，獲得 800 鬥氣', type: 'bag', powerGain: 800 },
+    { id: 'p_g2', cat: 'pills', grade: 2, name: '二品淬體丹', icon: '🍀', price: 50000, currency: 'gold', desc: '淬煉根骨，獲得 2,000 鬥氣', type: 'bag', powerGain: 2000 },
+    { id: 'p1',   cat: 'pills', grade: 3, name: '三品聚氣散', icon: '🧪', price: 100000, currency: 'gold', desc: '服用後瞬間突破瓶頸，獲得 5,000 鬥氣', type: 'bag', powerGain: 5000 },
+    { id: 'p5',   cat: 'pills', grade: 4, name: '四品皇極丹', icon: '💊', price: 250000, currency: 'gold', desc: '提煉經脈，獲得 15,000 鬥氣', type: 'bag', powerGain: 15000 },
+    { id: 'p6',   cat: 'pills', grade: 5, name: '五品噬血丹', icon: '🔴', price: 150, currency: 'gem', desc: '短時間激發潛能，獲得 30,000 鬥氣', type: 'bag', powerGain: 30000 },
+    { id: 'p_g6', cat: 'pills', grade: 6, name: '六品玄陰丹', icon: '🟣', price: 260, currency: 'gem', desc: '陰寒之力洗練經脈，獲得 55,000 鬥氣', type: 'bag', powerGain: 55000 },
+    { id: 'p_g7', cat: 'pills', grade: 7, name: '七品紫火丹', icon: '🟠', price: 420, currency: 'gem', desc: '異火淬體，獲得 95,000 鬥氣', type: 'bag', powerGain: 95000 },
+    { id: 'p_g8', cat: 'pills', grade: 8, name: '八品龍涎丹', icon: '🐉', price: 680, currency: 'gem', desc: '真龍精血凝煉，獲得 160,000 鬥氣', type: 'bag', powerGain: 160000 },
+    { id: 'p_g9', cat: 'pills', grade: 9, name: '九品焚天丹', icon: '🔥', price: 1000, currency: 'gem', desc: '天地異火所鍛，獲得 280,000 鬥氣', type: 'bag', powerGain: 280000 },
+    { id: 'p_gd', cat: 'pills', grade: 10, name: '帝品八寶玲瓏丹', icon: '👑', price: 2000, currency: 'gem', desc: '傳說帝品丹藥，獲得 600,000 鬥氣', type: 'bag', powerGain: 600000 },
+    // 材料類
+    { id: 'p2', cat: 'mats', name: '伴生紫晶源', spriteClass: 'sprite-crystal-source', price: 200, currency: 'gem', desc: '極大幅度淬煉經脈，使用可兌換 200,000 金幣', type: 'bag', goldGain: 200000 },
+    { id: 'p7', cat: 'mats', name: '魔核·三階火', spriteClass: 'sprite-monster-core', price: 80000, currency: 'gold', desc: '可用於煉製高級丹藥', type: 'bag' },
+    { id: 'p8', cat: 'mats', name: '納戒擴充石', icon: '💍', price: 120000, currency: 'gold', desc: '擴充納戒儲存空間的高級寶石', type: 'bag' },
+    { id: 'p11', cat: 'mats', name: '龍鱗精血', spriteClass: 'sprite-dragon-blood', price: 150000, currency: 'gold', desc: '蘊含真龍血脈之力，煉製高階丹藥必備素材', type: 'bag' },
+    { id: 'p12', cat: 'mats', name: '天靈幼果', spriteClass: 'sprite-heaven-fruit', price: 300, currency: 'gem', desc: '千年方得一熟的天材地寶，煉製稀有丹藥所需', type: 'bag' },
+    { id: 'p13', cat: 'mats', name: '玄天赤晶', spriteClass: 'sprite-xuantian-crystal', price: 500, currency: 'gem', desc: '蘊含天地本源之力，煉製帝品丹藥的核心素材', type: 'bag' },
+    // 功法/心法
+    { id: 'p9', cat: 'scrolls', name: '八極崩殘卷', spriteClass: 'sprite-baleng-scroll', price: 300, currency: 'gem', desc: '修煉後全隊戰力永久提升 5,000', type: 'direct_power', powerGain: 5000 },
+    { id: 'p10', cat: 'scrolls', name: '紫雲翼飛昇捲軸', spriteClass: 'sprite-ziyun-scroll', price: 500, currency: 'gem', desc: '領悟身法，全隊戰力永久提升 12,000', type: 'direct_power', powerGain: 12000 }
+];
+
+// 煉藥丹方列表（涵蓋一品至帝品全系列）
+const alchemyRecipes = [
+    {
+        id: 'rec_pg1', targetId: 'p_g1', name: '一品培元丹', icon: '🌱', goldCost: 8000,
+        reqs: [], desc: '基礎丹方，僅需靈火溫養即可煉成，獲得 800 鬥氣'
+    },
+    {
+        id: 'rec_pg2', targetId: 'p_g2', name: '二品淬體丹', icon: '🍀', goldCost: 22000,
+        reqs: [{ id: 'p7', name: '魔核·三階火', count: 1 }], desc: '融入魔核之力淬煉根骨，獲得 2,000 鬥氣'
+    },
+    {
+        id: 'rec_p1', targetId: 'p1', name: '三品聚氣散', icon: '🧪', goldCost: 20000,
+        reqs: [{ id: 'p7', name: '魔核·三階火', count: 1 }], desc: '將魔核熔煉提純，獲得可增加 5,000 鬥氣的丹藥'
+    },
+    {
+        id: 'rec_p5', targetId: 'p5', name: '四品皇極丹', icon: '💊', goldCost: 50000,
+        reqs: [{ id: 'p7', name: '魔核·三階火', count: 2 }], desc: '高階丹藥，可大幅度提升 15,000 鬥氣'
+    },
+    {
+        id: 'rec_p6', targetId: 'p6', name: '五品噬血丹', icon: '🔴', goldCost: 100000,
+        reqs: [{ id: 'p7', name: '魔核·三階火', count: 3 }, { id: 'p2', name: '伴生紫晶源', count: 1 }],
+        desc: '消耗多種稀有素材煉製，服下後爆發 30,000 鬥氣'
+    },
+    {
+        id: 'rec_pg6', targetId: 'p_g6', name: '六品玄陰丹', icon: '🟣', goldCost: 180000,
+        reqs: [{ id: 'p7', name: '魔核·三階火', count: 4 }, { id: 'p2', name: '伴生紫晶源', count: 2 }],
+        desc: '陰寒魔核與紫晶源融合煉製，獲得 55,000 鬥氣'
+    },
+    {
+        id: 'rec_pg7', targetId: 'p_g7', name: '七品紫火丹', icon: '🟠', goldCost: 300000,
+        reqs: [{ id: 'p2', name: '伴生紫晶源', count: 3 }, { id: 'p11', name: '龍鱗精血', count: 2 }],
+        desc: '龍鱗精血引動異火，獲得 95,000 鬥氣'
+    },
+    {
+        id: 'rec_pg8', targetId: 'p_g8', name: '八品龍涎丹', icon: '🐉', goldCost: 500000,
+        reqs: [{ id: 'p11', name: '龍鱗精血', count: 4 }, { id: 'p12', name: '天靈幼果', count: 2 }],
+        desc: '真龍精血配以天靈幼果煉製，獲得 160,000 鬥氣'
+    },
+    {
+        id: 'rec_pg9', targetId: 'p_g9', name: '九品焚天丹', icon: '🔥', goldCost: 800000,
+        reqs: [{ id: 'p12', name: '天靈幼果', count: 3 }, { id: 'p13', name: '玄天赤晶', count: 2 }],
+        desc: '天地異火與本源之力交融煉製，獲得 280,000 鬥氣'
+    },
+    {
+        id: 'rec_pgd', targetId: 'p_gd', name: '帝品八寶玲瓏丹', icon: '👑', goldCost: 1500000,
+        reqs: [{ id: 'p13', name: '玄天赤晶', count: 5 }, { id: 'p11', name: '龍鱗精血', count: 5 }, { id: 'p12', name: '天靈幼果', count: 5 }],
+        desc: '集八種頂級天材地寶煉成的傳說帝品丹藥，獲得 600,000 鬥氣'
+    }
+];
+
+let currentShopTab = 'pills';
+
+let state = {
+    power: 65652,
+    gem: 5494,
+    gold: 653000,
+    towerFloor: 1,
+    arenaChallenges: 0,
+    questClaimed: false,
+    guildClaimed: false,
+    currentChapter: 1,
+    battleFormation: [1, 2, 3, 4, 5],
+    heroes: [
+        { id: 1, name: '蕭炎', level: 45, power: 28000, spriteClass: 'sprite-xiaolong', avatar: '🔥', quality: 'SSR', skill: '佛怒火蓮', elem: 'fire', elemText: '火', shards: 0 },
+        { id: 2, name: '藥老', level: 50, power: 22000, spriteClass: 'sprite-yaolao', avatar: '👨‍🦳', quality: 'SSR', skill: '骨靈冷火', elem: 'thunder', elemText: '雷', shards: 0 },
+        { id: 3, name: '海波東', level: 48, power: 15652, spriteClass: 'sprite-warrior-unlabeled', avatar: '🧊', quality: 'SR', skill: '玄冰龍翔', elem: 'water', elemText: '水', shards: 0 },
+        { id: 4, name: '雲韻', level: 42, power: 14000, spriteClass: 'sprite-xuner', avatar: '🧚‍♀️', quality: 'SR', skill: '風之極', elem: 'wind', elemText: '風', shards: 0 },
+        { id: 5, name: '青鱗', level: 40, power: 12000, spriteClass: 'sprite-zilan-young', avatar: '🐍', quality: 'SR', skill: '碧蛇三花瞳', elem: 'water', elemText: '水', shards: 0 }
+    ],
+    bag: [
+        { id: 'p_g1', name: '一品培元丹', icon: '🌱', grade: 1, count: 3, desc: '入門丹藥，溫養經脈，獲得 800 鬥氣', action: 'use_potion', powerGain: 800 },
+        { id: 'p1', name: '三品聚氣散', icon: '🧪', grade: 3, count: 5, desc: '古河親製，服用後瞬間突破瓶頸，獲得 5,000 鬥氣', action: 'use_potion', powerGain: 5000 },
+        { id: 'p2', name: '伴生紫晶源', spriteClass: 'sprite-crystal-source', count: 2, desc: '紫晶翼獅王精華，極大幅度淬煉經脈，兌換 200,000 金幣', action: 'use_potion', goldGain: 200000 },
+        { id: 'p7', name: '魔核·三階火', spriteClass: 'sprite-monster-core', count: 5, desc: '蘊含強烈火元素，可用於煉製高級丹藥', action: 'none' },
+        { id: 'p3', name: '玄重尺', spriteClass: 'sprite-xuanzhong-ruler', count: 1, desc: '黑界鐵所鑄，壓制鬥氣流轉亦能爆發絕大威力', action: 'none' },
+        { id: 'p4', name: '青蓮地心火', spriteClass: 'sprite-qinglian-fire', count: 1, desc: '異火榜第十九位，蘊含毀滅性火蓮能量', action: 'none' }
+    ],
+    mails: [
+        { id: 1, title: '開服好禮', content: '感謝遊玩！贈送紫晶卡 x1', claimed: false }
+    ]
+};
+
+let currentPanelIndex = 1;
+let pendingRewardCallback = null;
+let battleTimer = null;
+let battleSpeed = 1;
+
+function renderIcon(item) {
+    if (item.spriteClass) {
+        return `<div class="sprite ${item.spriteClass}"></div>`;
+    }
+    return item.icon || '📦';
+}
+
+function updateUI() {
+    document.getElementById('val-power').innerText = state.power.toLocaleString();
+    document.getElementById('val-gem').innerText = state.gem;
+    document.getElementById('val-gold').innerText = (state.gold / 10000).toFixed(1) + '萬';
+    document.getElementById('arena-quest-text').innerText = `門技場挑戰 (${state.arenaChallenges}/3)`;
+    syncRealmTag();
+    const practicePage = document.getElementById('page-practice');
+    if (practicePage && practicePage.classList.contains('active')) renderPracticePage();
+}
+
+function scrollCity(direction) {
+    currentPanelIndex += direction;
+    if (currentPanelIndex < 0) currentPanelIndex = 0;
+    if (currentPanelIndex > 2) currentPanelIndex = 2;
+    document.getElementById('city-wrapper').style.transform = `translateX(-${currentPanelIndex * 33.333}%)`;
+}
+
+function switchPage(page) {
+    document.querySelectorAll('.view-page').forEach(p => p.classList.remove('active'));
+    document.querySelectorAll('.bottom-nav .nav-item').forEach(i => i.classList.remove('active'));
+
+    document.getElementById(`page-${page}`).classList.add('active');
+    document.getElementById(`nav-${page}`).classList.add('active');
+
+    if(page === 'heroes') renderHeroes();
+    if(page === 'bag') renderBag();
+    if(page === 'alchemy') renderAlchemy();
+    if(page === 'adventure') renderMap();
+    if(page === 'practice') renderPracticePage();
+}
+
+/* 煉藥房繪製 logic */
+function renderAlchemy() {
+    const grid = document.getElementById('alchemy-recipes-grid');
+    grid.innerHTML = '';
+
+    alchemyRecipes.forEach(rec => {
+        let reqsText = rec.reqs.length ? rec.reqs.map(r => {
+            let userItem = state.bag.find(x => x.id === r.id);
+            let hasCount = userItem ? userItem.count : 0;
+            let color = hasCount >= r.count ? '#4ade80' : '#f87171';
+            return `<span style="color:${color};">${r.name} (${hasCount}/${r.count})</span>`;
+        }).join(' + ') : '<span style="color:#4ade80;">無需材料</span>';
+
+        const targetItem = shopCatalog.find(x => x.id === rec.targetId);
+        const grade = targetItem ? targetItem.grade : null;
+
+        const card = document.createElement('div');
+        card.className = 'card-item';
+        card.style.flexDirection = 'column';
+        card.style.alignItems = 'flex-start';
+        card.style.gap = '12px';
+
+        card.innerHTML = `
+            <div style="display:flex; align-items:center; gap:16px; width:100%;">
+                <div style="font-size:46px; display:flex; align-items:center; justify-content:center;">${renderIcon(rec)}</div>
+                <div>
+                    <div style="font-size:20px; font-weight:bold;">${pillGradeBadge(grade)}<span style="color:#facc15;">${rec.name}</span></div>
+                    <div style="font-size:15px; color:#d4d4d8;">${rec.desc}</div>
+                </div>
+            </div>
+            <div style="font-size:16px; background:#27272a; padding:8px 12px; border-radius:8px; width:100%;">
+                <div><b>所需材料：</b> ${reqsText}</div>
+                <div style="color:#38bdf8; margin-top:4px;"><b>所需金幣：</b> 🪙 ${(rec.goldCost / 10000).toFixed(1)}萬</div>
+            </div>
+            <button class="btn-action" style="width:100%; font-size:18px;" onclick="craftRecipe('${rec.id}')">🔥 開爐煉藥</button>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+function craftRecipe(recipeId) {
+    let rec = alchemyRecipes.find(x => x.id === recipeId);
+    if (!rec) return;
+
+    if (state.gold < rec.goldCost) {
+        showModal('提示', '金幣不足，無法進行煉製！');
+        return;
+    }
+
+    // 檢查材料
+    for (let r of rec.reqs) {
+        let userItem = state.bag.find(x => x.id === r.id);
+        if (!userItem || userItem.count < r.count) {
+            showModal('提示', `材料不足！缺乏：${r.name}`);
+            return;
+        }
+    }
+
+    // 扣除費用與材料
+    state.gold -= rec.goldCost;
+    rec.reqs.forEach(r => {
+        let userItem = state.bag.find(x => x.id === r.id);
+        if (userItem) userItem.count -= r.count;
+    });
+
+    // 獲得物品
+    let targetShopItem = shopCatalog.find(x => x.id === rec.targetId);
+    let bagItem = state.bag.find(x => x.id === rec.targetId);
+
+    if (bagItem) {
+        bagItem.count++;
+    } else if (targetShopItem) {
+        state.bag.push({
+            id: targetShopItem.id,
+            name: targetShopItem.name,
+            icon: targetShopItem.icon,
+            spriteClass: targetShopItem.spriteClass,
+            grade: targetShopItem.grade,
+            count: 1,
+            desc: targetShopItem.desc,
+            action: 'use_potion',
+            powerGain: targetShopItem.powerGain,
+            goldGain: targetShopItem.goldGain
+        });
+    }
+
+    updateUI();
+    renderAlchemy();
+    showModal('🎉 煉製成功！', `丹香四溢！成功煉製【${rec.name}】！已自動存入納戒。`);
+}
+
+/* 彈出傷害數字特效 */
+function showPopDamage(targetEl, damage, isSkill) {
+    if(!targetEl) return;
+    const rect = targetEl.getBoundingClientRect();
+    const stageRect = document.getElementById('arena-stage').getBoundingClientRect();
+
+    const pop = document.createElement('div');
+    pop.className = `damage-pop ${isSkill ? 'skill-pop' : ''}`;
+    pop.innerText = isSkill ? `💥${damage}` : `-${damage}`;
+    pop.style.left = (rect.left - stageRect.left + 20) + 'px';
+    pop.style.top = (rect.top - stageRect.top - 10) + 'px';
+
+    document.getElementById('arena-stage').appendChild(pop);
+    setTimeout(() => pop.remove(), 800);
+}
+
+function getFormationHeroes() {
+    if (!state.battleFormation || state.battleFormation.length === 0) {
+        return state.heroes.slice(0, 5);
+    }
+    return state.battleFormation
+        .map(id => state.heroes.find(h => h.id === id))
+        .filter(Boolean);
+}
+
+function startBattle(titleText, enemyTeamData, onWinCallback) {
+    const formationHeroes = getFormationHeroes();
+    if (formationHeroes.length === 0) {
+        showModal('提示', '請先前往「門者」頁面，點擊「設定出戰陣容」並至少選擇 1 位門者！');
+        return;
+    }
+
+    closeModal();
+    const overlay = document.getElementById('battle-overlay');
+    const log = document.getElementById('battle-log-content');
+    const playerTeamEl = document.getElementById('player-team');
+    const enemyTeamEl = document.getElementById('enemy-team');
+    const btnFinish = document.getElementById('btn-finish-battle');
+
+    document.getElementById('battle-round-tag').innerText = titleText;
+    document.getElementById('battle-current-round').innerText = '1';
+    log.innerHTML = `<div>[戰鬥] 雙方隊伍進場，開始對戰！</div>`;
+    btnFinish.style.display = 'none';
+
+    playerTeamEl.innerHTML = '';
+    let playerUnits = formationHeroes.map((h, idx) => ({
+        ...h,
+        currentHp: 100,
+        idIndex: idx,
+        side: 'p'
+    }));
+
+    playerUnits.forEach((h, idx) => {
+        playerTeamEl.innerHTML += `
+            <div class="hero-unit" id="p-unit-${idx}">
+                <div class="unit-elem elem-${h.elem}">${h.elemText}</div>
+                <div class="unit-avatar" id="p-avatar-${idx}">${renderIcon(h)}</div>
+                <div class="unit-bars">
+                    <div class="unit-hp-bg"><div class="unit-hp-fill" id="p-hp-${idx}" style="width:100%"></div></div>
+                </div>
+            </div>
+        `;
+    });
+
+    enemyTeamEl.innerHTML = '';
+    let enemyUnits = enemyTeamData.map((e, idx) => ({
+        ...e,
+        skill: e.skill || '強烈打擊',
+        currentHp: 100,
+        idIndex: idx,
+        side: 'e'
+    }));
+
+    enemyUnits.forEach((e, idx) => {
+        enemyTeamEl.innerHTML += `
+            <div class="hero-unit enemy-side" id="e-unit-${idx}">
+                <div class="unit-bars">
+                    <div class="unit-hp-bg"><div class="unit-hp-fill" id="e-hp-${idx}" style="width:100%"></div></div>
+                </div>
+                <div class="unit-avatar" id="e-avatar-${idx}">${renderIcon(e)}</div>
+                <div class="unit-elem elem-${e.elem}">${e.elemText}</div>
+            </div>
+        `;
+    });
+
+    overlay.style.display = 'flex';
+    pendingRewardCallback = onWinCallback;
+
+    let round = 1;
+    if(battleTimer) clearInterval(battleTimer);
+    
+    battleTimer = setInterval(() => {
+        let aliveEnemies = enemyUnits.filter(e => e.currentHp > 0);
+        let alivePlayers = playerUnits.filter(p => p.currentHp > 0);
+
+        if (aliveEnemies.length === 0) {
+            clearInterval(battleTimer);
+            log.innerHTML += `<div style="color:#4ade80; font-weight:bold; font-size:18px;">[勝利] 敵方全員陣亡，獲得全勝！</div>`;
+            btnFinish.style.display = 'block';
+            log.scrollTop = log.scrollHeight;
+            return;
+        }
+
+        if (alivePlayers.length === 0) {
+            clearInterval(battleTimer);
+            log.innerHTML += `<div style="color:#f87171; font-weight:bold; font-size:18px;">[失敗] 我方全軍覆沒！</div>`;
+            log.scrollTop = log.scrollHeight;
+            return;
+        }
+
+        document.getElementById('battle-current-round').innerText = round;
+
+        let isPlayerAttacking = Math.random() > 0.45; 
+
+        let attacker, target;
+        if (isPlayerAttacking) {
+            attacker = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
+            target = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
+        } else {
+            attacker = aliveEnemies[Math.floor(Math.random() * aliveEnemies.length)];
+            target = alivePlayers[Math.floor(Math.random() * alivePlayers.length)];
+        }
+
+        let isSkill = Math.random() < 0.35;
+        let damage = isSkill ? Math.floor(Math.random() * 20) + 30 : Math.floor(Math.random() * 15) + 15;
+
+        target.currentHp = Math.max(0, target.currentHp - damage);
+
+        let atkUnitEl = document.getElementById(`${attacker.side}-unit-${attacker.idIndex}`);
+        let targetUnitEl = document.getElementById(`${target.side}-unit-${target.idIndex}`);
+        let targetHpBar = document.getElementById(`${target.side}-hp-${target.idIndex}`);
+
+        if (targetHpBar) targetHpBar.style.width = target.currentHp + '%';
+
+        if (atkUnitEl) {
+            atkUnitEl.classList.add('unit-attack');
+            setTimeout(() => atkUnitEl.classList.remove('unit-attack'), 300);
+        }
+        if (targetUnitEl) {
+            targetUnitEl.classList.add('unit-hit');
+            setTimeout(() => targetUnitEl.classList.remove('unit-hit'), 300);
+            showPopDamage(targetUnitEl, damage, isSkill);
+        }
+
+        if (isSkill) {
+            const stage = document.getElementById('arena-stage');
+            stage.classList.add('screen-shake');
+            setTimeout(() => stage.classList.remove('screen-shake'), 400);
+
+            log.innerHTML += `<div style="color:#facc15;">✨【${attacker.name}】發動絕招《${attacker.skill}》！造成 ${damage} 點重創！</div>`;
+        } else {
+            log.innerHTML += `<div>💥【${attacker.name}】攻擊【${target.name}】，造成 ${damage} 點傷害！(剩餘血量: ${target.currentHp}%)</div>`;
+        }
+
+        if (target.currentHp === 0) {
+            let sideName = target.side === 'e' ? '敵方' : '我方';
+            log.innerHTML += `<div style="color:#ef4444;">☠️ ${sideName}【${target.name}】已陣亡！</div>`;
+        }
+
+        log.scrollTop = log.scrollHeight;
+        round++;
+    }, 1000 / battleSpeed);
+}
+
+function toggleSpeed() {
+    const btn = document.getElementById('btn-speed');
+    if(battleSpeed === 1) { battleSpeed = 2; btn.innerText = 'x2'; }
+    else { battleSpeed = 1; btn.innerText = 'x1'; }
+}
+
+function skipBattle() {
+    if(battleTimer) clearInterval(battleTimer);
+    const log = document.getElementById('battle-log-content');
+    log.innerHTML += `<div style="color:#facc15; font-weight:bold;">⚡ 已直接判定戰鬥結束！</div>`;
+    document.getElementById('btn-finish-battle').style.display = 'block';
+}
+
+function closeBattle() {
+    if(battleTimer) clearInterval(battleTimer);
+    document.getElementById('battle-overlay').style.display = 'none';
+    if(pendingRewardCallback) {
+        pendingRewardCallback();
+        pendingRewardCallback = null;
+    }
+}
+
+function openArena() {
+    let html = `<div>當前排名：<b style="color:#facc15;">第 128 名</b></div><br>`;
+    html += `<button class="btn-action" style="width:100%" onclick="triggerArenaBattle()">⚔️ 進入對戰</button>`;
+    showModal('門技台', html);
+}
+function triggerArenaBattle() {
+    const dummyEnemies = [
+        { name: '對手隊長', spriteClass: 'sprite-tamo-guard', avatar: '🥷', elem: 'fire', elemText: '火', skill: '烈焰斬' },
+        { name: '對手前鋒', spriteClass: 'sprite-nanlan-guard', avatar: '🗡️', elem: 'wind', elemText: '風', skill: '疾風步' },
+        { name: '對手護衛', spriteClass: 'sprite-warrior-unlabeled', avatar: '🛡️', elem: 'water', elemText: '水', skill: '水華天幕' },
+        { name: '對手後勤', spriteClass: 'sprite-zilan-young', avatar: '🧙‍♂️', elem: 'thunder', elemText: '雷', skill: '狂雷轟頂' },
+        { name: '對手刺客', spriteClass: 'sprite-guolong-small', avatar: '🏹', elem: 'fire', elemText: '火', skill: '爆裂箭' }
+    ];
+    startBattle('簡單1', dummyEnemies, () => {
+        state.arenaChallenges++;
+        const result = gainPower(200);
+        updateUI();
+        showModal('挑戰勝利', `🎉 擊敗對手！\n鬥氣 +200！${result.text}`);
+    });
+}
+
+function openMail() {
+    let html = '';
+    state.mails.forEach(m => {
+        html += `<div style="border-bottom:2px solid #3f3f46; padding:14px 0;">
+            <b>${m.title}</b>: ${m.content}
+            ${m.claimed ? '<span style="color:#a1a1aa;"> (已領)</span>' : `<button class="btn-action" style="margin-left:12px; padding:8px 18px;" onclick="claimMail(${m.id})">領取</button>`}
+        </div>`;
+    });
+    showModal('系統信件', html);
+}
+function claimMail(id) {
+    let m = state.mails.find(x => x.id === id);
+    if(m && !m.claimed) {
+        m.claimed = true;
+        let card = state.bag.find(x => x.id === 'p2');
+        if(card) card.count += 1;
+        showModal('提示', '領取成功：紫晶卡 x1！');
+    }
+}
+
+function openTower() {
+    let html = `<div>當前挑戰：<b style="color:#facc15;">第 ${state.towerFloor} 層</b></div><br>`;
+    html += `<button class="btn-action" style="width:100%" onclick="triggerTowerBattle()">🧗 開始爬塔</button>`;
+    showModal('試練之塔', html);
+}
+function triggerTowerBattle() {
+    const towerEnemies = [
+        { name: '塔層守衛1', spriteClass: 'sprite-tamo-guard', avatar: '🗿', elem: 'water', elemText: '水', skill: '冰柱撞擊' },
+        { name: '塔層守衛2', spriteClass: 'sprite-tamo-guard', avatar: '🗿', elem: 'thunder', elemText: '雷', skill: '電光一閃' },
+        { name: '塔層守衛3', spriteClass: 'sprite-tamo-guard', avatar: '🗿', elem: 'wind', elemText: '風', skill: '風切斬' },
+        { name: '塔層守衛4', spriteClass: 'sprite-nanlan-guard', avatar: '🗿', elem: 'fire', elemText: '火', skill: '烈火拳' },
+        { name: '守塔巨魔', spriteClass: 'sprite-zijing-lion-king', avatar: '👹', elem: 'fire', elemText: '火', skill: '地獄咆哮' }
+    ];
+    startBattle(`第 ${state.towerFloor} 層`, towerEnemies, () => {
+        state.towerFloor++;
+        state.gem += 50;
+        state.gold += 10000;
+        updateUI();
+        showModal('突破成功', `🎉 通關第 ${state.towerFloor - 1} 層！\n獲得 50 靈晶、1 萬金幣！`);
+    });
+}
+
+function openGacha() {
+    let html = `<div>招募費用：<b>200 靈晶</b> (100%獲得門者)</div><br>`;
+    html += `<button class="btn-action" style="width:100%" onclick="doGacha()">✨ 招募新門者</button>`;
+    showModal('門者招募', html);
+}
+
+function doGacha() {
+    if(state.gem < 200) { showModal('提示', '靈晶不足！'); return; }
+    state.gem -= 200;
+    
+    let randomHero = heroPool[Math.floor(Math.random() * heroPool.length)];
+    let existingHero = state.heroes.find(h => h.name === randomHero.name);
+
+    if (existingHero) {
+        let shardAmount = randomHero.quality === 'SSR' ? 50 : 20;
+        existingHero.shards = (existingHero.shards || 0) + shardAmount;
+        existingHero.power += 2000;
+        const result = gainPower(2000);
+
+        let repeatHtml = `
+            <div class="hero-card-detail">
+                <div class="hero-card-avatar">${renderIcon(existingHero)}</div>
+                <div style="font-size:26px; font-weight:bold; color:#facc15;">${existingHero.name}</div>
+                <div style="font-size:20px; color:#4ade80; font-weight:bold;">已擁有該角色！</div>
+                <div style="font-size:18px; color:#ffffff;">自動轉化為：<b>專屬碎片 x${shardAmount}</b></div>
+                <div style="font-size:18px; color:#38bdf8;">全隊鬥氣突破 +2,000！</div>
+                ${result.text}
+            </div>
+        `;
+        showModal('♻️ 招募到重複門者', repeatHtml);
+    } else {
+        let newHero = { id: Date.now(), ...randomHero, level: 1, shards: 0 };
+        state.heroes.push(newHero);
+        const result = gainPower(newHero.power);
+
+        let newHeroHtml = `
+            <div class="hero-card-detail">
+                <div class="hero-card-avatar">${renderIcon(newHero)}</div>
+                <div style="font-size:26px; font-weight:bold; color:#facc15;">${newHero.name}</div>
+                <div style="font-size:18px; color:#c084fc;">品質: ${newHero.quality} | 屬性: ${newHero.elemText}</div>
+                <div style="font-size:18px; color:#38bdf8;">戰力: +${newHero.power}</div>
+                ${result.text}
+            </div>
+        `;
+        showModal('🎉 獲得全新門者！', newHeroHtml);
+    }
+}
+
+function openStarBench() {
+    let html = `<div>星辰注入：全隊鬥氣 +5%</div><br>`;
+    html += `<button class="btn-action" style="width:100%" onclick="blessStar()">✨ 注入力量 (消耗5萬金幣)</button>`;
+    showModal('星辰台', html);
+}
+function blessStar() {
+    if(state.gold < 50000) { showModal('提示', '金幣不足！'); return; }
+    state.gold -= 50000;
+    let gain = Math.floor(state.power * 0.05);
+    const result = gainPower(gain);
+    showModal('強化成功', `鬥氣增加 +${gain.toLocaleString()}！${result.text}`);
+}
+
+function openShop() {
+    renderShopContent();
+}
+
+function switchShopTab(tab) {
+    currentShopTab = tab;
+    renderShopContent();
+}
+
+function renderShopContent() {
+    let html = `
+        <div class="shop-tabs">
+            <div class="shop-tab-btn ${currentShopTab==='pills'?'active':''}" onclick="switchShopTab('pills')">💊 丹藥</div>
+            <div class="shop-tab-btn ${currentShopTab==='mats'?'active':''}" onclick="switchShopTab('mats')">💎 材料</div>
+            <div class="shop-tab-btn ${currentShopTab==='scrolls'?'active':''}" onclick="switchShopTab('scrolls')">📜 功法</div>
+        </div>
+        <div style="display:flex; flex-direction:column; gap:12px; max-height:360px; overflow-y:auto;">
+    `;
+
+    let items = shopCatalog.filter(x => x.cat === currentShopTab);
+    items.forEach(item => {
+        let priceText = item.currency === 'gold' ? `${(item.price/10000)}萬金幣` : `${item.price} 靈晶`;
+        let currencyIcon = item.currency === 'gold' ? '<div class="sprite sprite-gold-coin"></div>' : '<div class="sprite sprite-purple-crystal-card"></div>';
+        html += `
+            <div style="background:#27272a; border:2px solid #52525b; border-radius:12px; padding:12px; display:flex; justify-content:space-between; align-items:center;">
+                <div style="display:flex; align-items:center; gap:12px; text-align:left;">
+                    <div style="font-size:32px; display:flex; align-items:center; justify-content:center;">${renderIcon(item)}</div>
+                    <div>
+                        <div style="font-size:18px; font-weight:bold;">${pillGradeBadge(item.grade)}<span style="color:#facc15;">${item.name}</span></div>
+                        <div style="color:#d4d4d8; font-size:14px; font-weight:normal;">${item.desc}</div>
+                        <div style="color:#38bdf8; font-size:15px; font-weight:bold; margin-top:2px; display:flex; align-items:center; gap:4px;">${currencyIcon} ${priceText}</div>
+                    </div>
+                </div>
+                <button class="btn-action" style="padding:8px 16px; font-size:15px; flex-shrink:0;" onclick="buyItem('${item.id}')">購買</button>
+            </div>
+        `;
+    });
+
+    html += `</div>`;
+    showModal('🏪 帝都商鋪', html);
+}
+
+function buyItem(id) {
+    let item = shopCatalog.find(x => x.id === id);
+    if (!item) return;
+
+    if (item.currency === 'gold' && state.gold < item.price) {
+        showModal('提示', '金幣不足！');
+        return;
+    }
+    if (item.currency === 'gem' && state.gem < item.price) {
+        showModal('提示', '靈晶不足！');
+        return;
+    }
+
+    if (item.currency === 'gold') state.gold -= item.price;
+    if (item.currency === 'gem') state.gem -= item.price;
+
+    if (item.type === 'direct_power') {
+        const result = gainPower(item.powerGain);
+        showModal('領悟成功', `成功購買【${item.name}】！\n全隊戰力提升 +${item.powerGain.toLocaleString()}！${result.text}`);
+    } else {
+        let bagItem = state.bag.find(x => x.id === item.id);
+        if (bagItem) {
+            bagItem.count++;
+        } else {
+            state.bag.push({
+                id: item.id,
+                name: item.name,
+                icon: item.icon,
+                spriteClass: item.spriteClass,
+                grade: item.grade,
+                count: 1,
+                desc: item.desc,
+                action: item.powerGain || item.goldGain ? 'use_potion' : 'none',
+                powerGain: item.powerGain,
+                goldGain: item.goldGain
+            });
+        }
+        updateUI();
+        showModal('提示', `成功購買【${item.name}】！已放入納戒。`);
+    }
+}
+
+function claimQuest() {
+    if(state.questClaimed) { showModal('提示', '今日已領取過！'); return; }
+    if(state.arenaChallenges < 3) { showModal('提示', '請先完成 3 次對戰！'); return; }
+    state.questClaimed = true;
+    let card = state.bag.find(x => x.id === 'p2');
+    if(card) card.count += 1;
+    document.getElementById('btn-claim-quest').innerText = '已領取';
+    showModal('提示', '獲得紫晶卡 x1！');
+}
+
+function renderHeroes() {
+    const grid = document.getElementById('hero-grid');
+    grid.innerHTML = '';
+    if (!state.battleFormation) state.battleFormation = [];
+    const countLabel = document.getElementById('formation-count-label');
+    if (countLabel) countLabel.innerText = `${state.battleFormation.length}/5`;
+
+    state.heroes.forEach(h => {
+        const inFormation = state.battleFormation.includes(h.id);
+        const card = document.createElement('div');
+        card.className = 'card-item active-item';
+        if (inFormation) card.style.borderColor = '#4ade80';
+        card.onclick = () => openHeroDetailCard(h.id);
+        card.innerHTML = `
+            <div style="display:flex; align-items:center; gap:16px;">
+                <div style="font-size:46px; display:flex; align-items:center; justify-content:center; position:relative;">
+                    ${renderIcon(h)}
+                    ${inFormation ? '<div style="position:absolute; bottom:-4px; right:-4px; background:#16a34a; color:#fff; font-size:11px; font-weight:bold; padding:1px 6px; border-radius:8px; border:2px solid #052e16;">上陣</div>' : ''}
+                </div>
+                <div>
+                    <div style="font-size:20px; font-weight:bold; color:#facc15;">${h.name}</div>
+                    <div style="font-size:16px; color:#ffffff;">Lv.${h.level} | 戰力: ${h.power}</div>
+                    <div style="font-size:14px; color:#4ade80;">專屬碎片: ${h.shards || 0}</div>
+                </div>
+            </div>
+            <button class="btn-action" style="padding:10px 18px; font-size:16px;" onclick="event.stopPropagation(); upgradeHero(${h.id})">升級 (1萬金)</button>
+        `;
+        grid.appendChild(card);
+    });
+}
+
+/* ========= 出戰陣容選擇 ========= */
+function openFormationSelect() {
+    if (!state.battleFormation) state.battleFormation = [];
+    renderFormationModal();
+}
+
+function renderFormationModal(warnMsg) {
+    const count = state.battleFormation.length;
+    let html = warnMsg
+        ? `<div style="color:#f87171; font-size:14px; margin-bottom:10px; background:#27272a; padding:8px 12px; border-radius:8px;">⚠️ ${warnMsg}</div>`
+        : '';
+    html += `<button class="btn-action" style="width:100%; background:#0891b2; border-color:#67e8f9; color:#ffffff; margin-bottom:12px;" onclick="autoRecommendFormation()">🤖 自動推薦最強陣容</button>`;
+    html += `<div style="font-size:15px; color:#d4d4d8; margin-bottom:12px;">點選門者加入或移除出戰陣容（最多 5 位），已選 <b style="color:#facc15;">${count}/5</b> 位</div>`;
+    html += `<div style="display:flex; flex-direction:column; gap:10px; max-height:380px; overflow-y:auto;">`;
+
+    state.heroes.forEach(h => {
+        const idx = state.battleFormation.indexOf(h.id);
+        const selected = idx >= 0;
+        html += `
+            <div onclick="toggleFormationHero(${h.id})" style="cursor:pointer; background:${selected ? '#14301f' : '#27272a'}; border:2px solid ${selected ? '#4ade80' : '#52525b'}; border-radius:12px; padding:10px 12px; display:flex; align-items:center; gap:12px;">
+                <div style="font-size:34px; display:flex; align-items:center; justify-content:center; width:44px;">${renderIcon(h)}</div>
+                <div style="flex:1; text-align:left;">
+                    <div style="font-weight:bold; color:${selected ? '#4ade80' : '#ffffff'}; font-size:17px;">${h.name} ${selected ? `<span style="color:#facc15; font-size:13px;">(第 ${idx + 1} 位)</span>` : ''}</div>
+                    <div style="font-size:13px; color:#a1a1aa;">Lv.${h.level} | 戰力: ${h.power}</div>
+                </div>
+                <div style="font-size:24px;">${selected ? '✅' : '⬜'}</div>
+            </div>
+        `;
+    });
+
+    html += `</div>`;
+    html += `<button class="btn-action" style="width:100%; margin-top:16px;" onclick="closeModal(); renderHeroes();">✔️ 確認完成</button>`;
+    showModal('⚔️ 設定出戰陣容', html);
+}
+
+/* 自動推薦：依戰力由高至低挑選前 5 位門者組成陣容 */
+function autoRecommendFormation() {
+    const sorted = [...state.heroes].sort((a, b) => b.power - a.power);
+    state.battleFormation = sorted.slice(0, 5).map(h => h.id);
+    renderFormationModal();
+}
+
+function toggleFormationHero(id) {
+    if (!state.battleFormation) state.battleFormation = [];
+    const idx = state.battleFormation.indexOf(id);
+    if (idx >= 0) {
+        state.battleFormation.splice(idx, 1);
+        renderFormationModal();
+    } else {
+        if (state.battleFormation.length >= 5) {
+            renderFormationModal('最多只能選擇 5 位門者上陣！請先移除其他門者。');
+            return;
+        }
+        state.battleFormation.push(id);
+        renderFormationModal();
+    }
+}
+
+function openHeroDetailCard(id) {
+    let h = state.heroes.find(x => x.id === id);
+    if(!h) return;
+    let cardHtml = `
+        <div class="hero-card-detail">
+            <div class="hero-card-avatar">${renderIcon(h)}</div>
+            <div style="font-size:26px; font-weight:bold; color:#facc15;">${h.name}</div>
+            <div style="font-size:18px; color:#c084fc;">等級: Lv.${h.level} | 品階: ${h.quality || 'SSR'}</div>
+            <div style="font-size:20px; color:#f87171; font-weight:bold;">戰力: ${h.power}</div>
+            <hr style="width:100%; border-color:#3f3f46;">
+            <div style="text-align:left; width:100%; font-size:18px;">
+                <b>絕招：</b> ${h.skill || '異火攻擊'}<br>
+                <b>屬性：</b> ${h.elemText || '火'}<br>
+                <b>碎片：</b> ${h.shards || 0} 個
+            </div>
+        </div>
+    `;
+    showModal('門者詳細資料', cardHtml);
+}
+
+function upgradeHero(id) {
+    if(state.gold < 10000) { showModal('提示', '金幣不足！'); return; }
+    let h = state.heroes.find(x => x.id === id);
+    if(h) {
+        state.gold -= 10000;
+        h.level += 1;
+        h.power += 500;
+        gainPower(500);
+        renderHeroes();
+    }
+}
+
+function renderBag() {
+    const grid = document.getElementById('bag-grid');
+    grid.innerHTML = '';
+    state.bag.forEach(item => {
+        const slot = document.createElement('div');
+        slot.className = 'bag-slot';
+        slot.innerHTML = `${renderIcon(item)}<div class="bag-count">${item.count}</div>`;
+        slot.onclick = () => {
+            let html = `${pillGradeBadge(item.grade)}<div style="font-size:20px; margin-top:6px;">${item.desc}</div><br>`;
+            if(item.action !== 'none' && item.count > 0) {
+                html += `<button class="btn-action" style="width:100%" onclick="useBagItem('${item.id}')">使用道具</button>`;
+            }
+            showModal(item.name, html);
+        };
+        grid.appendChild(slot);
+    });
+}
+function useBagItem(id) {
+    let item = state.bag.find(x => x.id === id);
+    if(item && item.count > 0) {
+        item.count--;
+        if (item.powerGain) {
+            const result = gainPower(item.powerGain);
+            showModal('成功', `藥效爆發，鬥氣增加 +${item.powerGain.toLocaleString()}！${result.text}`);
+        } else if (item.goldGain) {
+            state.gold += item.goldGain;
+            updateUI();
+            showModal('成功', `兌換成功，金幣增加 +${(item.goldGain / 10000).toFixed(1)} 萬！`);
+        } else {
+            showModal('使用成功', `已使用【${item.name}】！`);
+        }
+        renderBag();
+    }
+}
+
+function claimGuildReward() {
+    if(state.guildClaimed) { showModal('提示', '今日已領取！'); return; }
+    state.guildClaimed = true;
+    state.gold += 50000;
+    updateUI();
+    document.getElementById('btn-guild-claim').innerText = '今日已領取';
+    showModal('提示', '獲得金幣 +5 萬！');
+}
+
+function doPractice() {
+    const info = getCultivationInfo(state.power);
+    const gainAmount = Math.max(500, Math.round((info.subNext - info.base) / 9));
+    const result = gainPower(gainAmount);
+    showModal('修煉成功', `盤膝運轉大周天，基礎鬥氣增加 +${gainAmount.toLocaleString()}！${result.text}`);
+}
+
+function renderMap() {
+    const container = document.getElementById('map-container');
+    container.innerHTML = '';
+    for(let i = 1; i <= 10; i++) {
+        const node = document.createElement('div');
+        let status = i < state.currentChapter ? 'cleared' : (i === state.currentChapter ? 'current' : 'locked');
+        node.className = `chapter-node ${status}`;
+        node.innerHTML = `
+            <div class="chapter-badge">第 ${i} 章 ${status === 'cleared' ? '(已通關)' : ''}</div>
+            <div class="chapter-icon">${status === 'cleared' ? '✅' : (status === 'current' ? '<div class="sprite sprite-zijing-lion-king"></div>' : '🔒')}</div>
+        `;
+        node.onclick = () => {
+            if(status === 'locked') { showModal('提示', '請先完成前置關卡！'); }
+            else if(status === 'cleared') { showModal('提示', '此關卡已通關。'); }
+            else {
+                triggerChapterBattle(i);
+            }
+        };
+        container.appendChild(node);
+    }
+}
+
+function triggerChapterBattle(ch) {
+    const story = chapterStories[ch] || { title: `第 ${ch} 章`, dialogue: "前方鬥氣波動劇烈，強敵襲來！", boss: "魔獸強敵" };
+    
+    showModal(story.title, `
+        <div style="font-size:18px; color:#facc15; font-style:italic; margin-bottom:16px;">
+            ${story.dialogue}
+        </div>
+        <div style="font-size:16px; color:#ffffff; margin-bottom:16px;">關卡強敵：${story.boss}</div>
+        <button class="btn-action" style="width:100%" onclick="startChapterCombat(${ch})">⚔️ 開啟對決</button>
+    `);
+}
+
+function startChapterCombat(ch) {
+    const bossEnemies = [
+        { name: '幼獅', spriteClass: 'sprite-zilan-young', avatar: '🦁', elem: 'fire', elemText: '火', skill: '狂暴爪擊' },
+        { name: '護衛', spriteClass: 'sprite-nanlan-guard', avatar: '🐺', elem: 'wind', elemText: '風', skill: '疾風撕咬' },
+        { name: '紫晶翼獅王', spriteClass: 'sprite-zijing-lion-king', avatar: '👑', elem: 'fire', elemText: '火', skill: '紫晶封印' },
+        { name: '長老', spriteClass: 'sprite-yunshan', avatar: '🦅', elem: 'thunder', elemText: '雷', skill: '雷霆天罰' },
+        { name: '毒蟒', spriteClass: 'sprite-meidusha', avatar: '🐍', elem: 'water', elemText: '水', skill: '劇毒噴吐' }
+    ];
+    
+    startBattle(`第 ${ch} 章`, bossEnemies, () => {
+        state.currentChapter++;
+        state.gem += 100;
+        const result = gainPower(300);
+        renderMap();
+        showModal('通關成功！', `🎉 順利通關第 ${ch} 章！\n獲得 100 靈晶！${result.text}`);
+    });
+}
+
+/* ========= 存檔本地端匯出 / 匯入功能 ========= */
+
+/* 開啟設定彈窗，提供匯出／匯入存檔選項 */
+function openSettings() {
+    const html = `
+        <div style="display:flex; flex-direction:column; gap:16px; text-align:left;">
+            <div style="font-size:16px; color:#d4d4d8; line-height:1.6;">
+                您可以將目前的遊戲進度匯出成 JSON 檔案保存到本機，
+                之後也能透過匯入功能還原進度。
+            </div>
+            <button class="btn-action" style="width:100%; background:#22c55e; border-color:#86efac;" onclick="exportSave()">
+                📤 匯出存檔 (JSON)
+            </button>
+            <button class="btn-action" style="width:100%; background:#3b82f6; border-color:#93c5fd; color:#ffffff;" onclick="triggerImportFile()">
+                📥 匯入存檔 (JSON)
+            </button>
+            <div style="font-size:13px; color:#f87171; background:#27272a; padding:10px 12px; border-radius:10px;">
+                ⚠️ 匯入存檔會直接覆蓋目前的遊戲進度，且無法復原，請務必確認檔案來源正確。
+            </div>
+        </div>
+    `;
+    showModal('⚙️ 遊戲設定', html);
+}
+
+/* 將目前 state 物件輸出成 JSON 檔案並觸發瀏覽器下載 */
+function exportSave() {
+    try {
+        const dataStr = JSON.stringify(state, null, 2);
+        const blob = new Blob([dataStr], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+
+        const now = new Date();
+        const pad = (n) => String(n).padStart(2, '0');
+        const filename = `蒼穹仙軌存檔_${now.getFullYear()}${pad(now.getMonth() + 1)}${pad(now.getDate())}_${pad(now.getHours())}${pad(now.getMinutes())}.json`;
+
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+
+        showModal('✅ 匯出成功', `存檔已下載為：<br><b style="color:#facc15;">${filename}</b>`);
+    } catch (err) {
+        showModal('⚠️ 匯出失敗', '匯出存檔時發生錯誤：' + err.message);
+    }
+}
+
+/* 觸發隱藏的檔案選擇框，開啟本機檔案總管 */
+function triggerImportFile() {
+    document.getElementById('import-file-input').click();
+}
+
+/* 讀取使用者選擇的 JSON 檔案並還原遊戲進度 */
+function handleImportFile(event) {
+    const file = event.target.files[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (e) => {
+        try {
+            const imported = JSON.parse(e.target.result);
+
+            // 基本格式驗證：至少要有數個關鍵欄位才視為合法存檔
+            const requiredKeys = ['power', 'gem', 'gold', 'heroes', 'bag'];
+            const isValid = imported && typeof imported === 'object' &&
+                requiredKeys.every(k => Object.prototype.hasOwnProperty.call(imported, k));
+
+            if (!isValid) {
+                throw new Error('檔案缺少必要欄位，非本遊戲的存檔格式');
+            }
+
+            state = Object.assign({}, state, imported);
+            refreshAllViews();
+            showModal('✅ 匯入成功', '存檔已成功還原，遊戲進度已更新！');
+        } catch (err) {
+            showModal('⚠️ 匯入失敗', `檔案格式錯誤，請確認選擇的是正確的存檔 JSON 檔案。<br><br>錯誤訊息：${err.message}`);
+        } finally {
+            event.target.value = ''; // 清空選擇，允許再次匯入同一檔案
+        }
+    };
+    reader.onerror = () => {
+        showModal('⚠️ 匯入失敗', '讀取檔案時發生錯誤，請重試。');
+        event.target.value = '';
+    };
+    reader.readAsText(file);
+}
+
+/* 匯入存檔後，重新整理所有已存在的畫面內容與頂部資訊 */
+function refreshAllViews() {
+    updateUI();
+    renderHeroes();
+    renderBag();
+    renderAlchemy();
+    renderMap();
+    renderPracticePage();
+}
+
+function showModal(title, bodyHtml) {
+    document.getElementById('modal-title').innerText = title;
+    document.getElementById('modal-body').innerHTML = bodyHtml;
+    document.getElementById('game-modal').style.display = 'flex';
+}
+function closeModal() { document.getElementById('game-modal').style.display = 'none'; }
+
+updateUI();
+
+
+
+
+
+</script>
+<script>
+// ==================== 冒險頁面：Canvas 連綿山峰底圖整合 ====================
+(function initMountainBackground() {
+    // 1. 動態建立 Canvas 並插入至 DOM 最底層
+    let canvas = document.getElementById('mountainCanvas');
+    if (!canvas) {
+        canvas = document.createElement('canvas');
+        canvas.id = 'mountainCanvas';
+        Object.assign(canvas.style, {
+            position: 'fixed',
+            top: '0',
+            left: '0',
+            width: '100vw',
+            height: '100vh',
+            zIndex: '-1',
+            pointerEvents: 'none'
+        });
+        document.body.insertBefore(canvas, document.body.firstChild);
+    }
+
+    const ctx = canvas.getContext('2d');
+
+    // 2. 自動調整 Canvas 解析度
+    function resizeCanvas() {
+        canvas.width = window.innerWidth;
+        canvas.height = window.innerHeight;
+        drawMountains();
+    }
+
+    // 3. 單層山脈繪製邏輯（多重波波形疊加）
+    function drawMountainLayer(options) {
+        const { baseHeight, amplitude, frequency, colorStart, colorStop } = options;
+        
+        ctx.beginPath();
+        ctx.moveTo(0, canvas.height);
+
+        for (let x = 0; x <= canvas.width; x += 5) {
+            const y = canvas.height - baseHeight 
+                - Math.sin(x * frequency) * amplitude 
+                - Math.sin(x * frequency * 2.5) * (amplitude * 0.4)
+                - Math.cos(x * frequency * 0.5) * (amplitude * 0.3);
+            ctx.lineTo(x, y);
+        }
+
+        ctx.lineTo(canvas.width, canvas.height);
+        ctx.closePath();
+
+        const gradient = ctx.createLinearGradient(0, canvas.height - baseHeight - amplitude, 0, canvas.height);
+        gradient.addColorStop(0, colorStart);
+        gradient.addColorStop(1, colorStop);
+
+        ctx.fillStyle = gradient;
+        ctx.fill();
+    }
+
+    // 4. 繪製遠、中、近三層景深山峰
+    function drawMountains() {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        // 遠景山脈（色調偏灰藍、起伏平緩）
+        drawMountainLayer({
+            baseHeight: canvas.height * 0.45,
+            amplitude: 50,
+            frequency: 0.003,
+            colorStart: '#4a5568',
+            colorStop: '#1a202c'
+        });
+
+        // 中景山脈
+        drawMountainLayer({
+            baseHeight: canvas.height * 0.3,
+            amplitude: 80,
+            frequency: 0.005,
+            colorStart: '#2d3748',
+            colorStop: '#171923'
+        });
+
+        // 近景山脈（深色、起伏劇烈）
+        drawMountainLayer({
+            baseHeight: canvas.height * 0.15,
+            amplitude: 110,
+            frequency: 0.008,
+            colorStart: '#1a202c',
+            colorStop: '#0d1117'
+        });
+    }
+
+    // 5. 事件綁定與初始化
+    window.addEventListener('resize', resizeCanvas);
+    
+    if (document.readyState === 'complete' || document.readyState === 'interactive') {
+        resizeCanvas();
+    } else {
+        document.addEventListener('DOMContentLoaded', resizeCanvas);
+    }
+})();
+
+</script>
+
+<style id="v4-enhancement-style">
+/* ===== V4 手遊化強化層 ===== */
+:root{
+  --gold:#facc15; --panel:#111318; --panel2:#1a1d24; --line:#3f4652;
+  --good:#4ade80; --danger:#fb7185; --cyan:#38bdf8;
+}
+button,.building-tag,.nav-item,.bag-slot,.chapter-node,.card-item{touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.card-item,.bag-slot,.building-tag,.chapter-node,.btn-action,.btn-close,.shop-tab-btn{transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease}
+.card-item:active,.bag-slot:active,.building-tag:active,.chapter-node:active,.btn-action:active,.btn-close:active{transform:scale(.98)}
+.card-item:hover,.bag-slot:hover{box-shadow:0 10px 28px rgba(0,0,0,.35)}
+.v4-toast{position:fixed;left:50%;bottom:92px;transform:translate(-50%,20px);background:#111827;border:2px solid var(--gold);color:#fff;padding:10px 18px;border-radius:14px;z-index:9999;opacity:0;pointer-events:none;transition:.25s;font-weight:900;box-shadow:0 8px 28px #000}
+.v4-toast.show{opacity:1;transform:translate(-50%,0)}
+.v4-badge{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:900;border:1px solid #fff5}
+.v4-stars{letter-spacing:1px;color:var(--gold);font-size:14px}
+.v4-powerbar{height:8px;background:#272a31;border-radius:8px;overflow:hidden;border:1px solid #525866;margin-top:6px}
+.v4-powerbar>i{display:block;height:100%;background:linear-gradient(90deg,#38bdf8,#a78bfa,#facc15);width:0;transition:width .4s}
+.hero-card-detail.v4-hero-detail{width:100%;padding:10px;background:transparent;border:0;position:relative;perspective:900px}
+.v4-hero-card{width:min(330px,90vw);margin:auto;min-height:430px;border-radius:24px;padding:18px;background:linear-gradient(145deg,#262a34,#0d0f14);border:4px solid var(--gold);box-shadow:0 24px 60px #000;transform:rotateY(0deg);transition:transform .5s ease;transform-style:preserve-3d;position:relative;overflow:hidden}
+.v4-hero-card:hover{transform:rotateY(-5deg) rotateX(3deg)}
+.v4-hero-card::before{content:"";position:absolute;inset:-40%;background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.18) 48%,transparent 60%);transform:rotate(12deg);animation:v4shine 3.5s infinite;pointer-events:none}
+@keyframes v4shine{0%{left:-70%}55%,100%{left:100%}}
+.v4-card-art{height:190px;border-radius:18px;background:radial-gradient(circle at 50% 35%,#4338ca55,transparent 55%),#090b10;border:2px solid #ffffff33;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.v4-card-art .sprite{transform:scale(2.2)}
+.v4-stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.v4-stat{background:#090b10;border:1px solid #ffffff1c;border-radius:10px;padding:8px;text-align:left;font-size:13px}
+.v4-stat b{display:block;color:var(--gold);font-size:15px}
+.v4-battle-skill{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:34px;font-weight:900;color:#fde68a;text-shadow:0 0 16px #ef4444,3px 3px #000;animation:v4Skill .7s ease-out forwards;z-index:300}
+@keyframes v4Skill{0%{opacity:0;transform:scale(.4) rotate(-8deg)}25%{opacity:1;transform:scale(1.2) rotate(3deg)}100%{opacity:0;transform:scale(1.8) translateY(-25px)}}
+.v4-dead{filter:grayscale(1);opacity:.35;transform:scale(.9)}
+.v4-result{font-size:19px;line-height:1.7;text-align:left;background:#090b10;border:2px solid #3f4652;border-radius:14px;padding:14px}
+.v4-home-summary{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+.v4-home-stat{background:#090b10;border:1px solid #3f4652;border-radius:10px;padding:8px;text-align:center;font-size:12px}
+.v4-home-stat b{display:block;color:var(--gold);font-size:16px}
+@media(max-width:390px){.v4-hero-card{min-height:390px}.v4-card-art{height:160px}.page-header{font-size:20px}.building-tag{font-size:18px;padding:8px 12px}.bottom-nav{min-height:70px}.nav-icon{font-size:22px}}
+</style>
+<script id="v4-enhancement-script">
+(function(){
+  'use strict';
+  const SAVE_KEY='dopo_cloud_v4_save';
+  const SAVE_VERSION=4;
+  const DEFAULTS={lastSeenAt:Date.now(),dailyKey:'',dailyLoginClaimed:false,gachaCount:0,stats:{battles:0,wins:0,losses:0,damage:0},settings:{autoSave:true,offlineReward:true}};
+  const clone=o=>JSON.parse(JSON.stringify(o));
+  const toast=(msg)=>{let t=document.getElementById('v4-toast');if(!t){t=document.createElement('div');t.id='v4-toast';t.className='v4-toast';document.body.appendChild(t)}t.innerText=msg;t.classList.add('show');clearTimeout(window.__v4Toast);window.__v4Toast=setTimeout(()=>t.classList.remove('show'),1800)};
+  const today=()=>new Date().toISOString().slice(0,10);
+  function mergeState(base, saved){
+    const out=Object.assign({},base,saved||{});
+    out.heroes=Array.isArray(saved?.heroes)?saved.heroes:base.heroes;
+    out.bag=Array.isArray(saved?.bag)?saved.bag:base.bag;
+    out.mails=Array.isArray(saved?.mails)?saved.mails:base.mails;
+    out.battleFormation=Array.isArray(saved?.battleFormation)?saved.battleFormation:base.battleFormation;
+    out.stats=Object.assign({},DEFAULTS.stats,saved?.stats||{});
+    out.settings=Object.assign({},DEFAULTS.settings,saved?.settings||{});
+    return out;
+  }
+  function normalizeState(){
+    state=mergeState(state,state);
+    state.heroes.forEach(h=>{h.level=Number(h.level)||1;h.power=Number(h.power)||1000;h.shards=Number(h.shards)||0;h.stars=Number(h.stars)||1});
+    state.battleFormation=state.battleFormation.filter(id=>state.heroes.some(h=>h.id===id)).slice(0,5);
+    if(!state.battleFormation.length)state.battleFormation=state.heroes.slice(0,5).map(h=>h.id);
+  }
+  function saveLocal(silent=true){
+    try{const payload={version:SAVE_VERSION,savedAt:Date.now(),...clone(state),lastSeenAt:Date.now()};localStorage.setItem(SAVE_KEY,JSON.stringify(payload));if(!silent)toast('💾 進度已儲存');}catch(e){console.warn('save failed',e)}
+  }
+  function loadLocal(){
+    try{
+      const raw=localStorage.getItem(SAVE_KEY);if(!raw)return;
+      const saved=JSON.parse(raw);if(!saved||typeof saved!=='object'||!Array.isArray(saved.heroes)||!Array.isArray(saved.bag))return;
+      const oldSeen=Number(saved.lastSeenAt)||Date.now();
+      state=mergeState(state,saved);normalizeState();
+      const minutes=Math.min(480,Math.max(0,(Date.now()-oldSeen)/60000));
+      if(minutes>=2 && state.settings.offlineReward){
+        const gold=Math.floor(minutes*180);const power=Math.floor(minutes*18);
+        state.gold+=gold;gainPower(power);
+        setTimeout(()=>showModal('🌙 離線修行收益',`你離開遊戲 <b>${Math.floor(minutes)} 分鐘</b>。<div class="v4-result">💰 金幣 +${gold.toLocaleString()}<br>⚡ 鬥氣 +${power.toLocaleString()}</div>`),350);
+      }
+    }catch(e){console.warn('load failed',e)}
+  }
+  function dailyReset(){
+    const d=today();
+    if(state.dailyKey!==d){state.dailyKey=d;state.dailyLoginClaimed=false;state.questClaimed=false;state.guildClaimed=false;state.arenaChallenges=0;saveLocal();}
+  }
+  function installHomeSummary(){
+    const q=document.querySelector('.city-overlay-bottom');if(!q||document.getElementById('v4-home-summary'))return;
+    const el=document.createElement('div');el.id='v4-home-summary';el.className='v4-home-summary';el.innerHTML=`<div class="v4-home-stat"><b id="v4-h-battle">0</b>今日對戰</div><div class="v4-home-stat"><b id="v4-h-win">0</b>勝利</div><div class="v4-home-stat"><b id="v4-h-save">●</b>自動存檔</div>`;q.appendChild(el);
+  }
+  function updateSummary(){
+    const s=state.stats||DEFAULTS.stats;const a=document.getElementById('v4-h-battle');const b=document.getElementById('v4-h-win');if(a)a.innerText=state.arenaChallenges||0;if(b)b.innerText=s.wins||0;
+  }
+  // 修正原本「x2」只改文字、沒有真正改變計時速度的問題
+  window.startBattle=function(titleText,enemyTeamData,onWinCallback){
+    const formationHeroes=getFormationHeroes();
+    if(!formationHeroes.length){showModal('提示','請先設定至少 1 位門者上陣！');return;}
+    closeModal();
+    const overlay=document.getElementById('battle-overlay'),log=document.getElementById('battle-log-content'),pEl=document.getElementById('player-team'),eEl=document.getElementById('enemy-team'),finish=document.getElementById('btn-finish-battle'),stage=document.getElementById('arena-stage');
+    document.getElementById('battle-round-tag').innerText=titleText;document.getElementById('battle-current-round').innerText='1';log.innerHTML='<div>[戰鬥] 雙方隊伍進場，依戰力與屬性開始自動戰鬥！</div>';finish.style.display='none';pEl.innerHTML='';eEl.innerHTML='';
+    const enemyScale=/塔/.test(titleText)?(1+state.towerFloor*.06):/第 \d+ 章/.test(titleText)?(1+state.currentChapter*.045):1;
+    const playerUnits=formationHeroes.map((h,idx)=>({...h,currentHp:100,maxHp:100,idIndex:idx,side:'p',power:Number(h.power)||1000}));
+    const enemyUnits=enemyTeamData.map((e,idx)=>({...e,currentHp:100,maxHp:100,idIndex:idx,side:'e',power:Math.round((Number(e.power)||Math.max(9000,Math.round((state.power||10000)/5)))*enemyScale)}));
+    playerUnits.forEach((h,idx)=>{pEl.innerHTML+=`<div class="hero-unit" id="p-unit-${idx}"><div class="unit-elem elem-${h.elem}">${h.elemText}</div><div class="unit-avatar" id="p-avatar-${idx}">${renderIcon(h)}</div><div class="unit-bars"><div style="font-size:11px;color:#a1a1aa">${h.name} · ${h.power.toLocaleString()}</div><div class="unit-hp-bg"><div class="unit-hp-fill" id="p-hp-${idx}" style="width:100%"></div></div></div></div>`});
+    enemyUnits.forEach((e,idx)=>{eEl.innerHTML+=`<div class="hero-unit enemy-side" id="e-unit-${idx}"><div class="unit-bars"><div style="font-size:11px;color:#a1a1aa;text-align:right">${e.name} · ${e.power.toLocaleString()}</div><div class="unit-hp-bg"><div class="unit-hp-fill" id="e-hp-${idx}" style="width:100%"></div></div></div><div class="unit-avatar" id="e-avatar-${idx}">${renderIcon(e)}</div><div class="unit-elem elem-${e.elem}">${e.elemText}</div></div>`});
+    overlay.style.display='flex';pendingRewardCallback=onWinCallback;window.__v4Battle={playerUnits,enemyUnits,titleText,onWinCallback,round:1,ended:false,stage,log,finish};state.stats=state.stats||clone(DEFAULTS.stats);state.stats.battles++;saveLocal();
+    const loop=()=>{
+      const b=window.__v4Battle;if(!b||b.ended)return;
+      const aliveP=b.playerUnits.filter(x=>x.currentHp>0),aliveE=b.enemyUnits.filter(x=>x.currentHp>0);
+      if(!aliveE.length){endBattle(true);return} if(!aliveP.length){endBattle(false);return}
+      document.getElementById('battle-current-round').innerText=b.round;
+      const pPower=aliveP.reduce((n,x)=>n+x.power,0),ePower=aliveE.reduce((n,x)=>n+x.power,0);
+      const playerTurn=Math.random() < Math.min(.78,Math.max(.35,.5+(pPower-ePower)/(pPower+ePower)*.35));
+      const attackers=playerTurn?aliveP:aliveE,targets=playerTurn?aliveE:aliveP;
+      const attacker=attackers[Math.floor(Math.random()*attackers.length)],target=targets[Math.floor(Math.random()*targets.length)];
+      const advantage=(a,b)=>({fire:'wind',wind:'thunder',thunder:'water',water:'fire'}[a]===b?1.25:({fire:'water',wind:'fire',thunder:'wind',water:'thunder'}[a]===b?.82:1));
+      const isSkill=Math.random()<.28;const crit=Math.random()<.10;const base=Math.max(6,Math.round((attacker.power/Math.max(1,target.power))*18));let damage=Math.round(base*(isSkill?1.8:1)*(crit?1.65:1)*advantage(attacker.elem,target.elem)*(0.82+Math.random()*.36));damage=Math.max(4,Math.min(42,damage));target.currentHp=Math.max(0,target.currentHp-damage);
+      const atk=document.getElementById(`${attacker.side}-unit-${attacker.idIndex}`),tar=document.getElementById(`${target.side}-unit-${target.idIndex}`),hp=document.getElementById(`${target.side}-hp-${target.idIndex}`);if(hp)hp.style.width=target.currentHp+'%';
+      if(atk){atk.classList.add('unit-attack');setTimeout(()=>atk.classList.remove('unit-attack'),300)}if(tar){tar.classList.add('unit-hit');setTimeout(()=>tar.classList.remove('unit-hit'),300);showPopDamage(tar,damage,isSkill||crit);if(target.currentHp===0)tar.classList.add('v4-dead')}
+      if(isSkill){const fx=document.createElement('div');fx.className='v4-battle-skill';fx.innerText=`${crit?'💥暴擊！':'✨'+attacker.skill}`;stage.appendChild(fx);setTimeout(()=>fx.remove(),750);stage.classList.add('screen-shake');setTimeout(()=>stage.classList.remove('screen-shake'),350)}
+      log.innerHTML+=`<div>${playerTurn?'🟦':'🟥'}【${attacker.name}】${isSkill?'發動絕招':''}${crit?' 暴擊':''} → 【${target.name}】 -${damage} (${Math.max(0,target.currentHp)}%)</div>`;if(target.currentHp===0)log.innerHTML+=`<div style="color:#f87171">☠️ 【${target.name}】倒下！</div>`;log.scrollTop=log.scrollHeight;b.round++;battleTimer=setTimeout(loop,1000/Math.max(1,battleSpeed));
+    };
+    battleTimer=setTimeout(loop,450);
+  };
+  function endBattle(win){const b=window.__v4Battle;if(!b||b.ended)return;b.ended=true;if(battleTimer)clearTimeout(battleTimer);state.stats=state.stats||clone(DEFAULTS.stats);if(win)state.stats.wins++;else state.stats.losses++;b.log.innerHTML+=`<div style="color:${win?'#4ade80':'#f87171'};font-weight:900;font-size:19px">${win?'🏆 勝利！':'💀 敗北！'}</div>`;b.finish.style.display='block';b.finish.innerText=win?'領取勝果':'返回';if(!win){pendingRewardCallback=null;toast('戰鬥失敗：本次沒有取得通關獎勵');}saveLocal();}
+  window.toggleSpeed=function(){const btn=document.getElementById('btn-speed');battleSpeed=battleSpeed===1?2:1;btn.innerText='x'+battleSpeed;toast('戰鬥速度 x'+battleSpeed)};
+  window.skipBattle=function(){const b=window.__v4Battle;if(!b||b.ended)return;const pp=b.playerUnits.reduce((n,x)=>n+x.power,0),ep=b.enemyUnits.reduce((n,x)=>n+x.power,0);const win=pp>=ep*.78 || Math.random()<.58;if(battleTimer)clearTimeout(battleTimer);b.playerUnits.forEach(x=>x.currentHp=win?35:0);b.enemyUnits.forEach(x=>x.currentHp=win?0:30);endBattle(win);if(win){b.log.innerHTML+=`<div style="color:#facc15">⚡ 快速戰鬥：依隊伍戰力完成判定。</div>`;}}
+  // 3D 門者卡片 + 星級/品質
+  window.openHeroDetailCard=function(id){const h=state.heroes.find(x=>x.id===id);if(!h)return;const stars=Math.min(5,Number(h.stars)||1),next=Math.min(100,Math.round((h.shards%100)));const qualityColor={SSR:'#facc15',SR:'#c084fc',R:'#38bdf8'}[h.quality]||'#fff';showModal('門者詳細資料',`<div class="hero-card-detail v4-hero-detail"><div class="v4-hero-card" style="border-color:${qualityColor}"><div class="v4-card-art">${renderIcon(h)}</div><div style="margin-top:10px;font-size:26px;font-weight:900;color:${qualityColor}">${h.name}</div><div class="v4-badge" style="border-color:${qualityColor};color:${qualityColor}">${h.quality||'SR'} · ${h.elemText||'火'}</div><div class="v4-stars">${'★'.repeat(stars)}${'☆'.repeat(5-stars)}</div><div class="v4-powerbar"><i style="width:${Math.min(100,(h.power/50000)*100)}%"></i></div><div style="font-size:18px;font-weight:900;margin-top:7px">⚔️ 戰力 ${h.power.toLocaleString()}</div><div class="v4-stat-grid"><div class="v4-stat"><b>Lv.${h.level}</b>等級</div><div class="v4-stat"><b>${h.shards||0}</b>專屬碎片</div><div class="v4-stat"><b>${h.skill||'絕技'}</b>核心技能</div><div class="v4-stat"><b>${next}%</b>碎片進度</div></div><div style="margin-top:12px;text-align:left;font-size:15px;color:#d4d4d8">屬性克制：火→風→雷→水→火。戰鬥時會依屬性修正傷害。</div></div></div>`)};
+  // 成長成本隨等級增加，避免高等級仍固定 1 萬金
+  window.upgradeHero=function(id){const h=state.heroes.find(x=>x.id===id);if(!h)return;const cost=Math.round(10000*Math.pow(1.08,Math.max(0,h.level-1)));if(state.gold<cost){showModal('提示',`升級需要 ${(cost/10000).toFixed(1)} 萬金幣。`);return}state.gold-=cost;h.level++;const gain=Math.round(350+Number(h.level)*35);h.power+=gain;gainPower(gain);saveLocal();renderHeroes();toast(`⬆️ ${h.name} 升至 Lv.${h.level}`)};
+  // 招募：加入保底計數與稀有度權重
+  window.doGacha=function(){if(state.gem<200){showModal('提示','靈晶不足！');return}state.gem-=200;state.gachaCount=(state.gachaCount||0)+1;let pool=[...heroPool];let ssrPool=pool.filter(x=>x.quality==='SSR'),srPool=pool.filter(x=>x.quality==='SR');let roll=Math.random();let randomHero=state.gachaCount%10===0?ssrPool[Math.floor(Math.random()*ssrPool.length)]:roll<.35?ssrPool[Math.floor(Math.random()*ssrPool.length)]:srPool[Math.floor(Math.random()*srPool.length)];let existing=state.heroes.find(h=>h.name===randomHero.name);if(existing){const shards=randomHero.quality==='SSR'?50:20;existing.shards=(existing.shards||0)+shards;existing.stars=Math.min(5,(existing.stars||1)+((existing.shards||0)>=100?1:0));gainPower(1200);showModal('♻️ 重複門者',`【${existing.name}】轉化為專屬碎片 ×${shards}<br>⚡ 全隊鬥氣 +1,200<br>🎯 ${10-(state.gachaCount%10)} 次內保證下一次 SSR`)}else{const newHero={id:Date.now(),...randomHero,level:1,shards:0,stars:1};state.heroes.push(newHero);gainPower(newHero.power);showModal('🎉 新門者降臨',`獲得【${newHero.name}】<br>品質：${newHero.quality}<br>戰力：+${newHero.power.toLocaleString()}<br>🎯 ${10-(state.gachaCount%10)} 次內保證下一次 SSR`) }saveLocal();renderHeroes()};
+  // 商店購買後立即保存
+  const oldBuy=window.buyItem;window.buyItem=function(id){oldBuy(id);saveLocal()};
+  const oldCraft=window.craftRecipe;window.craftRecipe=function(id){oldCraft(id);saveLocal()};
+  const oldUse=window.useBagItem;window.useBagItem=function(id){oldUse(id);saveLocal()};
+  const oldPractice=window.doPractice;window.doPractice=function(){oldPractice();saveLocal()};
+  const oldGuild=window.claimGuildReward;window.claimGuildReward=function(){oldGuild();saveLocal()};
+  const oldQuest=window.claimQuest;window.claimQuest=function(){oldQuest();saveLocal()};
+  // 匯入：保留既有流程，同步更新 V4 欄位
+  const oldImport=window.handleImportFile;window.handleImportFile=function(ev){oldImport(ev);setTimeout(()=>{normalizeState();dailyReset();saveLocal();refreshAllViews()},300)};
+  // 設定視窗增加本地自動存檔/清除快取/離線修行
+  const oldSettings=window.openSettings;window.openSettings=function(){const html=`<div style="display:flex;flex-direction:column;gap:12px;text-align:left"><div class="v4-result">💾 本地自動存檔：${state.settings.autoSave?'開啟':'關閉'}<br>🌙 離線修行：${state.settings.offlineReward?'開啟':'關閉'}<br>📦 存檔版本：V${SAVE_VERSION}</div><button class="btn-action" style="width:100%" onclick="saveLocal(false)">💾 立即保存</button><button class="btn-action" style="width:100%;background:#2563eb;color:#fff;border-color:#60a5fa" onclick="state.settings.offlineReward=!state.settings.offlineReward;openSettings()">🌙 切換離線修行</button><button class="btn-action" style="width:100%;background:#7f1d1d;color:#fff;border-color:#f87171" onclick="localStorage.removeItem('${SAVE_KEY}');toast('已清除本機自動存檔');closeModal()">🗑️ 清除本機自動存檔</button><div style="font-size:13px;color:#f87171">JSON 匯入/匯出功能仍保留，可作為跨裝置備份。</div><button class="btn-close" style="width:100%" onclick="closeModal()">關閉</button></div>`;showModal('⚙️ V4 遊戲設定',html)};
+  // 改正主城文字
+  document.querySelectorAll('.building-tag').forEach(x=>{if(x.innerText.includes('門技台'))x.innerHTML=x.innerHTML.replace('門技台','鬥技台')});
+  // 初始化
+  normalizeState();loadLocal();normalizeState();dailyReset();installHomeSummary();updateUI();refreshAllViews();updateSummary();
+  const originalUpdate=window.updateUI;window.updateUI=function(){originalUpdate();updateSummary();if(state.settings?.autoSave)saveLocal(true)};
+  setInterval(()=>{if(state.settings?.autoSave)saveLocal(true)},5000);
+  window.addEventListener('beforeunload',()=>saveLocal(true));
+})();
+</script>
+
+</body>
+</html>
